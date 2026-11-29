@@ -3,7 +3,7 @@
 // 画数は kanji-data.js（KANJIDIC2）から引き、無い字は描画したときの黒さから推定する。
 (function () {
   const FONT_FAMILY = '"Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "Noto Serif JP", serif';
-  const L = (ja, en) => (window.I18N ? I18N.L(ja, en) : ja);   // 日本語／英語
+  const L = (ja, en, v) => (window.I18N ? I18N.L(ja, en, v) : ja);   // 日本語／その他の言語（i18n.js）
 
   // ---- 画数テーブル ----
   const strokeMap = new Map();
@@ -317,12 +317,15 @@
   function chars(str) { return [...(str || '').trim()]; }
   function isKanji(ch) { return /^\p{Script=Han}$/u.test(ch); }
 
+  // 繁体字（台湾・香港）で入力しても、同じ特別な字として戦えるように日本の字体にそろえる
+  const TRAD = { '鐵': '鉄', '鐡': '鉄', '貓': '猫', '醉': '酔', '劍': '剣', '劒': '剣', '蟲': '虫', '獸': '獣', '麵': '麺', '盜': '盗',
+    '咒': '呪', '戀': '恋', '霸': '覇', '稅': '税', '惡': '悪', '靈': '霊', '冰': '氷', '鎗': '槍', '鬪': '闘' };
   function validate(str) {
     const cs = chars(str);
     if (cs.length === 0) return { ok: false, error: '' };
     if (cs.length > 1) return { ok: false, error: L("１文字だけにしてね", "Just one character, please") };
     if (!isKanji(cs[0])) return { ok: false, error: L("それは漢字じゃない！", "That's not a kanji!") };
-    return { ok: true, ch: cs[0] };
+    return { ok: true, ch: TRAD[cs[0]] || cs[0] };
   }
 
   function make(ch) {
@@ -350,7 +353,7 @@
     const sp = locked(ch) ? null : SPECIALS[ch];
     if (locked(ch)) w.effectText = ch === '神' ? L('？？？（勝ち抜きで10連勝すると封印が解ける）', '??? (Win 10 in a row in Survival to unseal it)') : '？？？';
     if (sp) {
-      w.effect = sp.effect; w.effectText = L(sp.text, EN_TEXT[ch] || sp.text); w.ranged = !!sp.ranged;
+      w.effect = sp.effect; w.effectText = EN_TEXT[ch] ? L(sp.text, EN_TEXT[ch]) : sp.text; w.ranged = !!sp.ranged;
       for (const k in (sp.mod || {})) w[k] *= sp.mod[k];
       if (sp.effect === 'shield') w.guardMul = 0.03;
     }
@@ -359,7 +362,7 @@
     if (sp) {
       if (sp.sig) {
         w.signature = sp.sig;
-        w.shapeText = L({ slash: "横薙ぎが得意", thrust: "突きが得意", smash: "叩きつけが得意" }[sp.sig] + "（字の効果）", { slash: "Good at sweeps", thrust: "Good at stabs", smash: "Good at slams" }[sp.sig] + " (kanji effect)");
+        w.shapeText = L({ slash: "横薙ぎが得意", thrust: "突きが得意", smash: "叩きつけが得意" }[sp.sig] + "（字の効果）", { slash: "Good at sweeps (kanji effect)", thrust: "Good at stabs (kanji effect)", smash: "Good at slams (kanji effect)" }[sp.sig]);
       }
       w.far = sp.far || 0; w.stretch = sp.stretch || 0; w.armor = sp.armor || 1; w.cloud = !!sp.cloud;
     }

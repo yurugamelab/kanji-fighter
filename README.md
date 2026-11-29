@@ -45,10 +45,16 @@
 - CPUは特別な字とふつうの字を半々で選ぶ。
 - URLの末尾に `?debug` を付けると当たり判定が見える。
 
-## 英語版
-- 端末の言語が日本語以外なら英語で表示される。タイトルの「English／日本語」ボタンでいつでも切り替えられる（選んだ言語は端末に保存）。
-- 英語版では、入力欄に英単語（fire、cat など）を打つと、その意味の漢字の候補が出る。特別な字が先に並ぶ。字の意味は入力画面と図鑑にも出る。
-- 文言は `i18n.js`（共通の表と切り替え）、`weapon.js`（効果説明）、`game.js`（文の組み立て）にある。
+## 多言語（日本語・英語・繁体字中国語・韓国語・スペイン語・ポルトガル語）
+- 最初は端末の言語で決まる（どれにも当たらなければ英語）。タイトルの「🌐 言語」ボタンで6言語の一覧から選べる（選んだ言語は端末に保存）。`?lang=ko` のようにURLで指定もできる。
+- 英語・スペイン語・ポルトガル語は、入力欄に言葉（fire・fuego・fogo など）を打つと、その意味の漢字の候補が出る。韓国語はハングルの読み（화 など）で探せる。字の意味（韓国語は読み）は入力画面と図鑑にも出る。繁体字中国語は漢字をそのまま入力する（劍・貓などの繁体字は、同じ特別な字として戦える。`weapon.js` の TRAD）。
+- 文は日本語と英語をコードに書き、英語の文をキーにして `i18n-tr.js` から他の言語の訳を引く（`I18N.L(日本語, 英語, [値])`、`{0}` は値が入る場所）。
+- 訳を直す・足すとき: `tools/i18n_tr/*.txt`（1行に「英語|中国語|韓国語|スペイン語|ポルトガル語」）を直して、`python3 tools/i18n_tool.py check`（訳の抜けを表示）→ `python3 tools/i18n_tool.py build`（`i18n-tr.js` を作り直す）。コードに新しい英語の文を足したら、check で抜けが出るので訳を足す。
+
+## Web版とアプリ版の違い
+- 「ふたりで対戦」「漢字図鑑」はアプリ版だけ。Web版はグレーのボタン（アプリ版のみ）で、押すと『アプリ版でできること』が開く。Web版のひとり遊びでは図鑑に記録されず、特別な漢字で勝つと結果画面に「アプリ版なら図鑑に記録されるよ ›」が出る。
+- Web版だけ: タイトルの「アプリ版ならもっと遊べる ›」、結果画面の「📱 アプリ版をダウンロード」。App Store のURLは `game.js` の `APP_URL`（空のあいだは「近日公開」）。
+- どちらにも: タイトルの「©️ゆるゲー紹介屋さん」、結果画面の「ゆるゲー紹介屋さんをフォロー」（https://x.com/Yurugamelab）。
 
 ## 絵
 - キャラは3Dモデル（`img/fighter.fbx`、元は `3D素材/lee-v2.zip`）。1Pは赤、2Pは青の道着と鉢巻、帯はどちらも黒。
@@ -78,7 +84,7 @@
 perl tools/build_kanji_data.pl kanjidic2.xml.gz kanji-data.js
 ```
 
-英語の意味データ `kanji-meanings.js` も KANJIDIC2 から作る（常用・人名用など約3000字）:
+意味データ `kanji-meanings.js`（英語・スペイン語・ポルトガル語の意味、韓国語の読み）も KANJIDIC2 から作る（常用・人名用など約3000字）:
 
 ```
 perl tools/build_kanji_meanings.pl kanjidic2.xml.gz kanji-meanings.js
@@ -101,7 +107,7 @@ ruby tools/build_kanji_shapes.rb kanjivg-20260714.xml.gz --show 介礼口   # �
   - 道場：[Dojo Hall](https://www.cgtrader.com/3d-models/interior/hall/dojo-hall)。3Dモデルは入れず、撮った絵（`img/dojo_*.jpg`・`img/title_*.jpg`）だけを使う。
 - 3D描画: [three.js](https://threejs.org/)（MIT License）
 - 字の形の特徴: [KanjiVG](https://kanjivg.tagaini.net/) © Ulrich Apel。[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) で利用。`kanji-shapes.js` は `tools/build_kanji_shapes.rb` で KanjiVG から自動生成したもので、CC BY-SA 3.0。
-- 画数データ: [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) © Electronic Dictionary Research and Development Group (EDRDG)。[CC BY-SA 4.0](https://www.edrdg.org/edrdg/licence.html) で利用。`kanji-data.js` と `kanji-meanings.js`（英語の意味）も CC BY-SA 4.0。
+- 画数データ: [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) © Electronic Dictionary Research and Development Group (EDRDG)。[CC BY-SA 4.0](https://www.edrdg.org/edrdg/licence.html) で利用。`kanji-data.js` と `kanji-meanings.js`（英語・スペイン語・ポルトガル語の意味、韓国語の読み）も CC BY-SA 4.0。
 - 文字のフォント（どれも SIL Open Font License 1.1、商用利用可。フォント単体の販売は不可）:
   - [Dela Gothic One](https://fonts.google.com/specimen/Dela+Gothic+One)：見出し・ボタン（VS、FIGHT!、KO など）
   - [Noto Sans JP](https://fonts.google.com/noto/specimen/Noto+Sans+JP)：武器の漢字、技名

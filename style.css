@@ -304,7 +304,7 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 40px); }
 }
 
 /* 起動時の「タップしてスタート」：画面のどこを押してもよい */
-#screen-title.waiting .sub, #screen-title.waiting .title-buttons, #screen-title.waiting .title-links { display: none; }
+#screen-title.waiting .sub, #screen-title.waiting .title-buttons, #screen-title.waiting .title-links, #screen-title.waiting .app-band, #screen-title.waiting .credit { display: none; }
 .tap-start { display: none; }
 #screen-title.waiting .tap-start {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px;
@@ -348,3 +348,27 @@ h2 { margin: 0; font-size: clamp(22px, 4vw, 40px); }
 .result-buttons #btn-save.hidden + #btn-share { grid-column: 1 / -1; }
 /* 負けの画面（暗い背景）でも、下のリンクが読めるように */
 #screen-result.lose .link-btn { color: #d8dde6; }
+
+/* ---------- アプリ版限定の機能（Web版はグレーのボタン）と、アプリ版への導線 ---------- */
+.btn .app-only { display: none; }
+.btn.locked { background: #e6e1d6; color: #8b8478; border-color: #8b8478; box-shadow: 0 4px 0 #8b8478; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.2; }
+.btn.locked .app-only { display: block; font-size: 12px; margin-top: 2px; }
+.app-band { font: inherit; font-size: 14px; font-weight: bold; color: #222; background: #fff3d6; border: 2px solid #222; border-radius: 14px; padding: 6px 14px; cursor: pointer; box-shadow: 0 3px 0 #222; }
+.app-band:active { transform: translateY(2px); box-shadow: 0 1px 0 #222; }
+#screen-title .credit { margin: 0; font-size: 11px; font-weight: bold; color: #fff3d6; opacity: 0.85; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+.btn-app { background: #7ed6a8; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+#btn-promo-app { flex-direction: column; line-height: 1.25; padding-top: 0.35em; padding-bottom: 0.35em; }
+.btn-app small { font-size: 12px; }
+.btn-follow { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; color: #222; font-size: 15px; }
+.result-news.to-app { cursor: pointer; text-decoration: underline; }
+.app-promo { z-index: 50; }
+.promo-box { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(420px, 100%); background: #fdf6e3; border: 3px solid #222; border-radius: 20px; padding: 20px 16px; }
+.promo-box h2 { font-size: 22px; }
+.pr { display: flex; align-items: center; gap: 10px; width: 100%; background: #fff; border: 2px solid #ddd2b8; border-radius: 14px; padding: 8px 12px; text-align: left; font-size: 13px; line-height: 1.5; }
+.pr b { font-size: 15px; color: #c0392b; }
+.pr .pr-ic { font-size: 28px; min-width: 40px; text-align: center; }
+.pr.hl { border: 3px solid #c0392b; background: #fff4ec; }
+.promo-box .btn { width: 100%; }
+.promo-soon { margin: 0; font-size: 13px; font-weight: bold; color: #c0392b; }
+.lang-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.lang-item.on { background: #ffd84d; }

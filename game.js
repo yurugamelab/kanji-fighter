@@ -13,6 +13,8 @@
   const sign = (v) => (v >= 0 ? 1 : -1);
   const { L, T } = I18N;                    // 日本語／英語（i18n.js）
   const EN = I18N.en;
+  // アプリの中（iOS版）かどうか。ふたりで対戦・漢字図鑑はアプリ版だけ（Web版はグレーのボタンで、アプリ版の紹介を出す）
+  const IN_APP = !!(window.Capacitor && (typeof Capacitor.isNativePlatform !== 'function' || Capacitor.isNativePlatform()));
 
   // ---------- 画面サイズ（縦長ならスマホ用の縦レイアウト）----------
   let W = 960, H = 540, GROUND = 470, portrait = false;
@@ -91,7 +93,7 @@
   const FOUND_KEY = 'kanji-battler-found';
   const SPECIAL_SET = new Set(Weapon.SPECIAL_LIST), TOTAL = SPECIAL_SET.size;
   let found = new Set();
-  try {
+  if (IN_APP) try {
     const v = JSON.parse(localStorage.getItem(FOUND_KEY) || '[]');
     if (Array.isArray(v)) found = new Set(v.filter((c) => SPECIAL_SET.has(c)));
   } catch (e) {}
@@ -101,6 +103,7 @@
   Weapon.setUnlocked(allFound());
   function recordFound(ch) {
     if (ch === '龍') ch = '竜';                    // 龍は竜の別の字体。どちらで戦っても同じ字として見つけたことになる
+    if (!IN_APP) return SPECIAL_SET.has(ch) && Weapon.isSpecial(ch) ? { ch, web: true } : null;   // Web版は図鑑に記録しない（アプリ版の案内だけ出す）
     if (!SPECIAL_SET.has(ch) || !Weapon.isSpecial(ch) || found.has(ch)) return null;   // 封印中の字は数えない
     const before = allFound();
     found.add(ch);
@@ -109,7 +112,7 @@
     if (unlockedNow) { Weapon.setUnlocked(true); try { localStorage.setItem(COMPLETE_KEY, today()); } catch (e) {} }
     return { ch, count: found.size, unlockedNow };
   }
-  function updateHint() { $('found-hint').textContent = L(`特別な漢字 発見 ${found.size}／${TOTAL}　図鑑を見る ›`, `Special kanji found: ${found.size}/${TOTAL}  Open Kanjidex ›`); }
+  function updateHint() { if (!IN_APP) { $('found-hint').textContent = L('📱 漢字図鑑はアプリ版で遊べます ›', '📱 The Kanjidex is in the app ›'); return; } $('found-hint').textContent = L(`特別な漢字 発見 ${found.size}／${TOTAL}　図鑑を見る ›`, 'Special kanji found: {0}/{1}  Open Kanjidex ›', [found.size, TOTAL]); }
 
   // ---------- 漢字図鑑の記録（初めて使った日・その字での勝ち数）----------
   const DEX_KEY = 'kanji-fighter-dex';
@@ -121,11 +124,11 @@
     const m = String(s || '').match(/(\d+)\D+(\d+)\D+(\d+)/);
     if (!m) return s;
     const [y, mo, d] = [+m[1], +m[2], +m[3]];
-    return L(`${y}年${mo}月${d}日`, new Date(y, mo - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }));
+    return I18N.lang === 'ja' ? `${y}年${mo}月${d}日` : new Date(y, mo - 1, d).toLocaleDateString(I18N.locale, { year: 'numeric', month: 'short', day: 'numeric' });
   }
   function recordPlay(ch, won) {
     if (ch === '龍') ch = '竜';
-    if (!SPECIAL_SET.has(ch) || !Weapon.isSpecial(ch)) return;
+    if (!IN_APP || !SPECIAL_SET.has(ch) || !Weapon.isSpecial(ch)) return;
     const e = dex[ch] || (dex[ch] = { first: today(), wins: 0 });
     if (won) e.wins = (e.wins || 0) + 1;
     try { localStorage.setItem(DEX_KEY, JSON.stringify(dex)); } catch (e2) {}
@@ -325,7 +328,7 @@ const EFFECT_NAME_EN = {
   otsu: 'good work today', reap: 'reaping', ghost: 'phasing', kick: 'kick shot', rockthrow: 'rock toss',
   lightspeed: 'light speed', law: 'the law', pitch: 'pitching',
 };
-const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
+const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[e] && I18N.tr(EFFECT_NAME_EN[e]));
 
 // ---------- キャラ ----------
   const STATUS = ['hitstun', 'frozen', 'stunned', 'burn', 'poison', 'sleep', 'laugh', 'charm', 'timestop', 'spicy', 'blind', 'confused', 'nap',
@@ -941,7 +944,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   // 滅：「〇〇すぎて滅！」
   const DOOM_JA = ['強すぎて', '尊すぎて', '眠すぎて', '速すぎて', '好きすぎて', 'お腹すきすぎて', '暑すぎて', '寒すぎて', '月曜日すぎて', '推しが尊すぎて'];
   const DOOM_EN = ['Too strong', 'Too precious', 'Too sleepy', 'Too fast', 'Too hungry', 'Too hot', 'Too cold', 'Too Monday', 'Too much love'];
-  const doomLine = () => L(DOOM_JA[Math.floor(Math.random() * DOOM_JA.length)] + '滅!', DOOM_EN[Math.floor(Math.random() * DOOM_EN.length)] + '. DOOM!');
+  const doomLine = () => L(DOOM_JA[Math.floor(Math.random() * DOOM_JA.length)] + '滅!', '{0}. DOOM!', [I18N.tr(DOOM_EN[Math.floor(Math.random() * DOOM_EN.length)])]);
   // 法：読み上げる罪状
   const LAW_CRIMES = ['暴行罪!', '傷害罪!', '器物損壊罪!', '公務執行妨害!', '威力業務妨害!'];
   const LAW_CRIMES_EN = ['ASSAULT!', 'BATTERY!', 'VANDALISM!', 'OBSTRUCTION!', 'DISTURBING THE PEACE!'];
@@ -1472,7 +1475,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       case 'dual': followUp(att, def, 6, 0.8, 'シャキン', '#557'); break;
       case 'split':
         att.splits = Math.min(4, att.splits + 1);
-        followUp(att, def, 5, 0.25 * att.splits, L(`パカッ×${att.splits + 1}`, `SPLIT x${att.splits + 1}`), '#c60');
+        followUp(att, def, 5, 0.25 * att.splits, L(`パカッ×${att.splits + 1}`, 'SPLIT x{0}', [att.splits + 1]), '#c60');
         break;
       case 'bell': def.stunned = Math.max(def.stunned, 30); def.hitstun = 0; popText(def.x, top, 'ゴーン', '#b08a2a', 34); sfx('clang'); break;
       case 'curse': def.curse = 420; def.curseBy = att; popText(def.x, top, 'うらめしや〜', '#5b2a86', 26); break;
@@ -1510,7 +1513,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       case 'reap': if (reaped) { popText(def.x, top - 10, L('刈り取り!!', 'REAPED!!'), '#3a1a4a', 36); hitstop += 5; spark(hx, hy, '#5a1a6a', 20, 7); } break;
       case 'law': {                                   // 法：罪状を読み上げ、3回目で起訴して大ダメージ
         def.lawN = (def.lawN || 0) + 1;
-        popText(def.x, top, L(LAW_CRIMES[Math.floor(Math.random() * LAW_CRIMES.length)], LAW_CRIMES_EN[Math.floor(Math.random() * LAW_CRIMES_EN.length)]), '#2a3a6a', 26);
+        popText(def.x, top, (I18N.lang === 'ja' ? LAW_CRIMES[Math.floor(Math.random() * LAW_CRIMES.length)] : I18N.tr(LAW_CRIMES_EN[Math.floor(Math.random() * LAW_CRIMES_EN.length)])), '#2a3a6a', 26);
         if (def.lawN >= 3) {
           def.lawN = 0;
           att.later(12, () => {
@@ -1586,7 +1589,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   function superOf(w) {
     const s = Weapon.isSpecial(w.ch) || w.ch === '龍' ? SUPERS[w.ch] : null;
     if (s) return { theme: s[0], name: L(s[1], s[2]) };
-    return { theme: 'swing', name: L(`巨大${w.ch}旋風`, `GIANT ${w.ch} WHIRLWIND`) };
+    return { theme: 'swing', name: L(`巨大${w.ch}旋風`, 'GIANT {0} WHIRLWIND', [w.ch]) };
   }
   // ゲージを溜める（2回目以降は溜まりにくい）
   function gainSp(f, v) {
@@ -2001,7 +2004,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
         addFx('fence', ox, GROUND, { life: 96 });
         for (let i = 0; i < 5; i++) {
           sl(2 + i * 4, () => addFx('sheepjump', ox, GROUND, { life: 18, d: ox >= f.x ? 1 : -1 }));
-          sl(6 + i * 4, () => { popText(ox, oy - 230 - i * 6, L(`ひつじが${i + 1}匹…`, `${i + 1} sheep…`), '#557', 24); hit(0.05, 0); });
+          sl(6 + i * 4, () => { popText(ox, oy - 230 - i * 6, L(`ひつじが${i + 1}匹…`, '{0} sheep…', [i + 1]), '#557', 24); hit(0.05, 0); });
         }
         sl(28, () => { finish(0.8, 0); T.sleep = Math.max(o.sleep || 0, 200); T.hitstun = 0; popText(ox, oy - 270, 'Zzz…', '#557', 44); });
         break;
@@ -2604,7 +2607,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     if (match.timer <= 0) match.banner = winner < 0 ? L('時間切れ…', 'TIME UP…') : L('時間切れ!', 'TIME UP!');
     else if (match.void) match.banner = L('無の境地…', 'ZEN…');
     else if (winner < 0) match.banner = L('相打ち!', 'DOUBLE KO!');
-    else { const by = loser.lastHitBy || (winner === 0 ? p : c).weapon.ch; match.banner = L(`『${by}』でKO!`, `KO BY ${by}!`); match.koBy = by; }
+    else { const by = loser.lastHitBy || (winner === 0 ? p : c).weapon.ch; match.banner = L(`『${by}』でKO!`, 'KO BY {0}!', [by]); match.koBy = by; }
     match.winner = winner;
     if (winner >= 0) (winner === 0 ? c : p).dust = 1;   // 負けた字は砂になって消える
     match.phase = 'ko'; match.phaseT = 0;
@@ -2629,20 +2632,20 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   function verdict(m) {
     const { p, c } = m, w = m.winner;
     const hp = (f) => Math.ceil(f.hp);
-    if (w < 0) return { head: L('引き分け', 'Draw'), body: L(`残りHP ${hp(p)} 対 ${hp(c)}。まったくの互角でした`, `HP left: ${hp(p)} vs ${hp(c)}. A perfect tie`) };
+    if (w < 0) return { head: L('引き分け', 'Draw'), body: L(`残りHP ${hp(p)} 対 ${hp(c)}。まったくの互角でした`, 'HP left: {0} vs {1}. A perfect tie', [hp(p), hp(c)]) };
     const win = w === 0 ? p : c, lose = w === 0 ? c : p;
     const W1 = win.weapon, L1 = lose.weapon, d = W1.strokes - L1.strokes;
     const eff = win.st.dealt - win.st.direct;
-    const cand = [[10, L(`『${W1.ch}』の手数が上回った（${win.st.hits}発 対 ${lose.st.hits}発）`, `${W1.ch} simply hit more (${win.st.hits} hits vs ${lose.st.hits})`)]];
+    const cand = [[10, L(`『${W1.ch}』の手数が上回った（${win.st.hits}発 対 ${lose.st.hits}発）`, '{0} simply hit more ({1} hits vs {2})', [W1.ch, win.st.hits, lose.st.hits])]];
     if (win.fx === 'nothing') cand.push([100, L(`『無』が勝った。虚無の勝利`, `無 (nothingness) won. A victory of the void`)]);
-    if (lose.st.naps >= 3) cand.push([90, L(`『${L1.ch}』が${lose.st.naps}回サボった`, `${L1.ch} slacked off ${lose.st.naps} times`)]);
-    if (lose.st.kyo >= 2) cand.push([85, L(`『運』のおみくじで凶が${lose.st.kyo}回`, `運 drew BAD LUCK ${lose.st.kyo} times`)]);
-    if (lose.st.misses >= 3) cand.push([80, L(`『${L1.ch}』が目がくらんで${lose.st.misses}回スカった`, `${L1.ch} was blinded and whiffed ${lose.st.misses} times`)]);
-    if (m.timer <= 0) cand.push([70, L(`時間切れ判定。残りHP『${W1.ch}』${hp(win)} 対『${L1.ch}』${hp(lose)}`, `Time up. HP left: ${W1.ch} ${hp(win)} vs ${L1.ch} ${hp(lose)}`)]);
-    if (W1.effect && (eff >= 20 || win.st.procs >= 4)) cand.push([60 + win.st.procs, L(`『${W1.ch}』の${EFFECT_NAME[W1.effect] || '効果'}が決め手` + (win.st.procs > 0 ? `（${win.st.procs}回発動）` : ''), `${W1.ch}'s ${effectName(W1.effect) || 'effect'} sealed the deal` + (win.st.procs > 0 ? ` (triggered ${win.st.procs}x)` : ''))]);
-    if (win.st.best >= 25) cand.push([55, L(`『${W1.ch}』の一撃${Math.round(win.st.best)}ダメージの大技が決まった`, `${W1.ch} landed a monster ${Math.round(win.st.best)}-damage hit`)]);
-    if (d >= 8) cand.push([50, L(`『${W1.ch}』${W1.strokes}画の大きさとリーチで、${L1.strokes}画の『${L1.ch}』を押し切った`, `${W1.ch}'s ${W1.strokes} strokes of size and reach crushed ${L1.ch} (${L1.strokes} strokes)`)]);
-    if (d <= -8) cand.push([50, L(`『${W1.ch}』${W1.strokes}画の身軽さで手数勝ち（${win.st.hits}発）`, `${W1.ch} (${W1.strokes} strokes) was light and fast (${win.st.hits} hits)`)]);
+    if (lose.st.naps >= 3) cand.push([90, L(`『${L1.ch}』が${lose.st.naps}回サボった`, '{0} slacked off {1} times', [L1.ch, lose.st.naps])]);
+    if (lose.st.kyo >= 2) cand.push([85, L(`『運』のおみくじで凶が${lose.st.kyo}回`, '運 drew BAD LUCK {0} times', [lose.st.kyo])]);
+    if (lose.st.misses >= 3) cand.push([80, L(`『${L1.ch}』が目がくらんで${lose.st.misses}回スカった`, '{0} was blinded and whiffed {1} times', [L1.ch, lose.st.misses])]);
+    if (m.timer <= 0) cand.push([70, L(`時間切れ判定。残りHP『${W1.ch}』${hp(win)} 対『${L1.ch}』${hp(lose)}`, 'Time up. HP left: {0} {1} vs {2} {3}', [W1.ch, hp(win), L1.ch, hp(lose)])]);
+    if (W1.effect && (eff >= 20 || win.st.procs >= 4)) cand.push([60 + win.st.procs, L(`『${W1.ch}』の${EFFECT_NAME[W1.effect] || '効果'}が決め手` + (win.st.procs > 0 ? `（${win.st.procs}回発動）` : ''), win.st.procs > 0 ? '{0}\'s {1} sealed the deal (triggered {2}x)' : '{0}\'s {1} sealed the deal', [W1.ch, effectName(W1.effect) || L('効果', 'effect'), win.st.procs])]);
+    if (win.st.best >= 25) cand.push([55, L(`『${W1.ch}』の一撃${Math.round(win.st.best)}ダメージの大技が決まった`, '{0} landed a monster {1}-damage hit', [W1.ch, Math.round(win.st.best)])]);
+    if (d >= 8) cand.push([50, L(`『${W1.ch}』${W1.strokes}画の大きさとリーチで、${L1.strokes}画の『${L1.ch}』を押し切った`, '{0}\'s {1} strokes of size and reach crushed {2} ({3} strokes)', [W1.ch, W1.strokes, L1.ch, L1.strokes])]);
+    if (d <= -8) cand.push([50, L(`『${W1.ch}』${W1.strokes}画の身軽さで手数勝ち（${win.st.hits}発）`, '{0} ({1} strokes) was light and fast ({2} hits)', [W1.ch, W1.strokes, win.st.hits])]);
     cand.sort((a, b) => b[0] - a[0]);
     return { head: w === 0 || m.kind === 'versus' ? L('勝因', 'Why you won') : L('敗因', 'Why you lost'), body: cand[0][1] };
   }
@@ -2753,9 +2756,11 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     }
     endWith(m, news, false);
   }
-  const newsText = (news) => (news.unlockedNow
-    ? L(`新発見！『${news.ch}』 ${news.count}／${TOTAL}　封印が解けた！『龘』が使えるようになった`, `New find! ${news.ch} ${news.count}/${TOTAL}  The seal is broken! You can now use 龘`)
-    : L(`新発見！『${news.ch}』 ${news.count}／${TOTAL}`, `New find! ${news.ch} ${news.count}/${TOTAL}`));
+  const newsText = (news) => (news.web
+    ? L(`特別な漢字『${news.ch}』を発見！ アプリ版なら図鑑に記録されるよ ›`, 'You found the special kanji {0}! The app records it in your Kanjidex ›', [news.ch])
+    : news.unlockedNow
+    ? L(`新発見！『${news.ch}』 ${news.count}／${TOTAL}　封印が解けた！『龘』が使えるようになった`, 'New find! {0} {1}/{2}  The seal is broken! You can now use 龘', [news.ch, news.count, TOTAL])
+    : L(`新発見！『${news.ch}』 ${news.count}／${TOTAL}`, 'New find! {0} {1}/{2}', [news.ch, news.count, TOTAL]));
   // 勝ち負けの音が鳴り終わってから、ゆったりした曲に戻す
   const menuMusicSoon = () => setTimeout(() => { if (!match && window.Bgm) Bgm.play('menu'); }, 2600);
   // 結果画面へ（勝ち抜きは、負けたとき・やめたときにここへ来る）
@@ -2781,6 +2786,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     box.classList.toggle('hidden', !lines.length);
     box.classList.toggle('unlock', !!((news && news.unlockedNow) || godNews));
     box.textContent = lines.join('　');
+    box.classList.toggle('to-app', !!((news && news.web) || (godNews && godNews.web)));   // Web版：押すとアプリ版の紹介
     menuMusicSoon();
     showScreen('screen-result');
     // 図鑑に登録される演出（ふつうの字 → 神 → 龘 の順）
@@ -2789,20 +2795,21 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     if (news && news.unlockedNow) q.push({ ch: '龘', divine: true });
     if (godNews) q.push({ ch: '神', count: godNews.count, divine: true, wins: m.runWins });
     if (godNews && godNews.unlockedNow) q.push({ ch: '龘', divine: true });
-    if (q.length) setTimeout(() => DexReveal.play(q), 900);
+    if (q.length && IN_APP) setTimeout(() => DexReveal.play(q), 900);
   }
   // 勝ち抜き：次の相手の前の画面
-  const STAGE_MSG = EN ? { 10: '10 wins! Sunset falls on the dojo', 20: '20 wins! Night comes to the dojo', 30: '30 wins! The red moon rises' }
-    : { 10: '10連勝！ 道場が夕暮れになった', 20: '20連勝！ 道場に夜が来た', 30: '30連勝！ 赤い月が昇った' };
+  const STAGE_MSG_JA = { 10: '10連勝！ 道場が夕暮れになった', 20: '20連勝！ 道場に夜が来た', 30: '30連勝！ 赤い月が昇った' };
+  const STAGE_MSG_EN = { 10: '10 wins! Sunset falls on the dojo', 20: '20 wins! Night comes to the dojo', 30: '30 wins! The red moon rises' };
+  const STAGE_MSG = Object.fromEntries(Object.keys(STAGE_MSG_JA).map((k) => [k, L(STAGE_MSG_JA[k], STAGE_MSG_EN[k])]));
   function showNext(news) {
     const k = run.wins;
-    const c = $('next-title'), g = c.getContext('2d'), img = Texture.render(L(`${k}連勝!!`, `${k} WINS!!`), 120, 'red');
+    const c = $('next-title'), g = c.getContext('2d'), img = Texture.render(L(`${k}連勝!!`, '{0} WINS!!', [k]), 120, 'red');
     c.width = Math.ceil(img.w * 2); c.height = Math.ceil(img.h * 2);
     g.setTransform(2, 0, 0, 2, 0, 0); g.drawImage(img.canvas, 0, 0, img.w, img.h);
-    c.setAttribute('aria-label', L(`${k}連勝`, `${k} wins`));
+    c.setAttribute('aria-label', L(`${k}連勝`, '{0} wins', [k]));
     $('next-info').textContent = L('HPは満タンに戻った。', 'HP fully restored. ') + (isBoss(k)
-      ? L(`次は${k + 1}人目、特別な字が待ちかまえている！`, `Opponent #${k + 1} is a special kanji boss!`) : L('次の相手は、もっと画数が多い', 'The next opponent has even more strokes'));
-    const stage = STAGE_MSG[k] || (k > 30 && k % 10 === 0 ? L(`${k}連勝！ まだ勝ち続ける…`, `${k} wins! Still going…`) : '');
+      ? L(`次は${k + 1}人目、特別な字が待ちかまえている！`, 'Opponent #{0} is a special kanji boss!', [k + 1]) : L('次の相手は、もっと画数が多い', 'The next opponent has even more strokes'));
+    const stage = STAGE_MSG[k] || (k > 30 && k % 10 === 0 ? L(`${k}連勝！ まだ勝ち続ける…`, '{0} wins! Still going…', [k]) : '');
     // 10連勝しても、神の封印は勝ち抜きが終わったときの最終結果で解ける（ここでは予告だけ）
     const godSoon = k === 10 && !godOpen ? L('神の気配がする…（勝ち抜きを終えると、最終結果で何かが起きる）', 'You sense something divine… (finish the run to see)') : '';
     const lines = [stage, godSoon, news ? newsText(news) : ''].filter(Boolean);
@@ -2810,12 +2817,13 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     $('next-news').textContent = lines.join('　');
     sfx(news && news.unlockedNow ? 'unlock' : 'win');
     $('next-news').classList.toggle('unlock', !!godSoon);
+    $('next-news').classList.toggle('to-app', !!(news && news.web));
     menuMusicSoon();
     showScreen('screen-next');
     const q = [];
     if (news) q.push({ ch: news.ch, count: news.count });
     if (news && news.unlockedNow) q.push({ ch: '龘', divine: true });
-    if (q.length) setTimeout(() => DexReveal.play(q), 700);
+    if (q.length && IN_APP) setTimeout(() => DexReveal.play(q), 700);
   }
 
   // ---------- 結果カード（SNSでシェアする画像）----------
@@ -2824,21 +2832,17 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   let lastResult = null;
   let lastCardCanvas = null;
   // 字の称号：特別な字は効果名、ふつうの字は画数の階級
+  const CLASS_EN = ['{0}-Stroke Peashooter Class', '{0}-Stroke Lightweight Class', '{0}-Stroke Middleweight Class', '{0}-Stroke Heavyweight Class', '{0}-Stroke Super Heavyweight Class', '{0}-Stroke Skyscraper Class'];
   function titleOf(w) {
-    if (Weapon.isSpecial(w.ch)) return L(`特別な字・${EFFECT_NAME[w.effect] || 'なぞ'}の使い手`, `Special Kanji · Master of ${effectName(w.effect) || 'mystery'}`);
+    if (Weapon.isSpecial(w.ch)) return L(`特別な字・${EFFECT_NAME[w.effect] || 'なぞ'}の使い手`, 'Special Kanji · Master of {0}', [effectName(w.effect) || L('なぞ', 'mystery')]);
     const s = w.strokes;
     const i = s <= 3 ? 0 : s <= 7 ? 1 : s <= 12 ? 2 : s <= 19 ? 3 : s <= 29 ? 4 : 5;
-    if (EN) return `${s}-Stroke ${['Peashooter', 'Lightweight', 'Middleweight', 'Heavyweight', 'Super Heavyweight', 'Skyscraper'][i]} Class`;
-    return `${s}画の${['豆鉄砲級', '軽量級', '中量級', '重量級', '超重量級', '建造物級'][i]}`;
+    return L(`${s}画の${['豆鉄砲級', '軽量級', '中量級', '重量級', '超重量級', '建造物級'][i]}`, CLASS_EN[i], [s]);
   }
   // 勝ち抜きの称号（連勝数で決まる）
-  const STREAK_TITLES = EN ? [
-    [10, 'Kanji Fighter God'], [9, 'Legendary Kanji Fighter'], [6, 'Pro Kanji Fighter'],
-    [3, 'Decent Kanji Fighter'], [0, 'Rookie Kanji Fighter'],
-  ] : [
-    [10, '漢字ファイターの神'], [9, '伝説の漢字ファイター'], [6, 'プロの漢字ファイター'],
-    [3, '一人前の漢字ファイター'], [0, '見習い漢字ファイター'],
-  ];
+  const STREAK_JA = ['漢字ファイターの神', '伝説の漢字ファイター', 'プロの漢字ファイター', '一人前の漢字ファイター', '見習い漢字ファイター'];
+  const STREAK_EN = ['Kanji Fighter God', 'Legendary Kanji Fighter', 'Pro Kanji Fighter', 'Decent Kanji Fighter', 'Rookie Kanji Fighter'];
+  const STREAK_TITLES = [10, 9, 6, 3, 0].map((n, i) => [n, L(STREAK_JA[i], STREAK_EN[i])]);
   const streakTitle = (k) => STREAK_TITLES.find((a) => k >= a[0])[1];
   // 試合の結果を、カードと投稿文に使う形にまとめる
   function resultOf(m) {
@@ -2847,20 +2851,20 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     // display：見た目の勝ち負け（0 祝う / 1 しょんぼり / -1 引き分け）
     let display = m.kind === 'versus' && w >= 0 ? 0 : w;
     let titleText = m.kind === 'versus'
-      ? (w < 0 ? L('引き分け', 'DRAW') : L(`${w === 0 ? '1P' : '2P'}の勝ち!!`, `${w === 0 ? '1P' : '2P'} WINS!!`))
+      ? (w < 0 ? L('引き分け', 'DRAW') : L(`${w === 0 ? '1P' : '2P'}の勝ち!!`, '{0} WINS!!', [w === 0 ? '1P' : '2P']))
       : w === 0 ? L('勝利!!', 'VICTORY!!') : w === 1 ? L('敗北…', 'DEFEAT…') : L('引き分け', 'DRAW');
     if (m.kind === 'survival') {
       const k = m.runWins || 0;
       // 大事なのは「どの字で」「何連勝」「称号」の3つだけ
-      headline = L(`『${P.ch}』で${k}連勝${k > 0 ? '！' : '…'}`, `${k} win${k === 1 ? '' : 's'} with ${P.ch}${k > 0 ? '!' : '…'}`);
+      headline = L(`『${P.ch}』で${k}連勝${k > 0 ? '！' : '…'}`, k === 1 ? '1 win with {0}!' : k > 0 ? '{1} wins with {0}!' : '0 wins with {0}…', [P.ch, k]);
       v = null;
       display = k > 0 ? 0 : 1;
-      stamp = L(`${k}連勝`, `${k} WINS`); titleText = k > 0 ? L(`${k}連勝!!`, `${k} WINS!!`) : L('0連勝…', '0 WINS…');
+      stamp = L(`${k}連勝`, '{0} WINS', [k]); titleText = k > 0 ? L(`${k}連勝!!`, '{0} WINS!!', [k]) : L('0連勝…', '0 WINS…');
     } else if (m.kind === 'versus') {
-      headline = L(`1P『${P.ch}』 vs 2P『${C.ch}』　` + (w < 0 ? '引き分け' : `${w === 0 ? '1P' : '2P'}の勝ち！`), `1P ${P.ch} vs 2P ${C.ch}  ` + (w < 0 ? 'Draw' : `${w === 0 ? '1P' : '2P'} wins!`));
+      headline = L(`1P『${P.ch}』 vs 2P『${C.ch}』　` + (w < 0 ? '引き分け' : `${w === 0 ? '1P' : '2P'}の勝ち！`), w < 0 ? '1P {0} vs 2P {1}  Draw' : w === 0 ? '1P {0} vs 2P {1}  1P wins!' : '1P {0} vs 2P {1}  2P wins!', [P.ch, C.ch]);
     } else {
-      headline = w === 0 ? L(`『${P.ch}』で『${C.ch}』を倒した！`, `${P.ch} defeated ${C.ch}!`)
-        : w === 1 ? L(`『${P.ch}』は『${C.ch}』に敗れた…`, `${P.ch} lost to ${C.ch}…`) : L(`『${P.ch}』と『${C.ch}』は引き分け`, `${P.ch} and ${C.ch} tied`);
+      headline = w === 0 ? L(`『${P.ch}』で『${C.ch}』を倒した！`, '{0} defeated {1}!', [P.ch, C.ch])
+        : w === 1 ? L(`『${P.ch}』は『${C.ch}』に敗れた…`, '{0} lost to {1}…', [P.ch, C.ch]) : L(`『${P.ch}』と『${C.ch}』は引き分け`, '{0} and {1} tied', [P.ch, C.ch]);
     }
     const champ = m.kind === 'versus' && w === 1 ? C : P;     // 2人対戦は、勝った字の称号
     const title = m.kind === 'survival' ? streakTitle(m.runWins || 0) : titleOf(champ);
@@ -2908,7 +2912,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     const main = p2win ? r.c : r.p, sub = p2win ? r.p : r.c, [nMain, nSub] = p2win ? [n2, n1] : [n1, n2];
     const subLost = versus ? r.winner >= 0 : r.winner === 0;   // 負けた相手は薄く傾ける
     Texture.draw(g, main.ch, cx, cy, Texture.fitSize(main.ch, 330, 440), weaponStyle(main), lose ? -0.08 : 0);
-    Texture.draw(g, r.stamp || (win ? L('勝利', 'WIN') : lose ? L('敗北', 'LOSE') : L('引分', 'DRAW')), cx + 170, cy + 140, EN ? 64 : 84, win ? 'red' : 'silver', -0.18);
+    Texture.draw(g, r.stamp || (win ? L('勝利', 'WIN') : lose ? L('敗北', 'LOSE') : L('引分', 'DRAW')), cx + 170, cy + 140, I18N.latin ? 64 : 84, win ? 'red' : 'silver', -0.18);
 
     // VS と相手の字
     Texture.draw(g, 'VS', 690, 280, 76, 'red');
@@ -2928,7 +2932,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     g.fillStyle = '#222';
     fitText(g, r.headline, 44, 555, 1110, 56, Texture.FONT);
     g.fillStyle = '#8a1c14';
-    fitText(g, L(`称号：${r.title}`, `Title: ${r.title}`), 46, 610, 1100, 28, SANS);
+    fitText(g, L(`称号：${r.title}`, 'Title: {0}', [r.title]), 46, 610, 1100, 28, SANS);
     g.fillStyle = '#444';
     if (r.verdict) fitText(g, `${r.verdict.head}：${r.verdict.body}`, 46, 648, 780, 24, SANS);
     g.fillStyle = '#d33';
@@ -2938,12 +2942,12 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   // 𝕏 に投稿する文の最後に付ける、ゲームのURL（GitHub Pages で公開しているもの）
   const GAME_URL = 'https://yurugamelab.github.io/kanji-fighter/';
   function shareText(r) {
-    return `${r.headline}\n` + L(`称号：${r.title}\n`, `Title: ${r.title}\n`) + (r.verdict ? `${r.verdict.head}${L('：', ': ')}${r.verdict.body}\n` : '') + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL;
+    return `${r.headline}\n` + L(`称号：${r.title}\n`, 'Title: {0}\n', [r.title]) + (r.verdict ? `${r.verdict.head}${L('：', ': ')}${r.verdict.body}\n` : '') + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL;
   }
   function showResult(r) {
     const img = $('result-card');
     try { lastCardCanvas = drawCard(r); img.src = lastCardCanvas.toDataURL('image/png'); } catch (e) { img.removeAttribute('src'); }
-    img.alt = `${r.headline} ` + L(`称号：${r.title}`, `Title: ${r.title}`) + (r.verdict ? ` ${r.verdict.head}${L('：', ': ')}${r.verdict.body}` : '');
+    img.alt = `${r.headline} ` + L(`称号：${r.title}`, 'Title: {0}', [r.title]) + (r.verdict ? ` ${r.verdict.head}${L('：', ': ')}${r.verdict.body}` : '');
     $('result-rank').classList.toggle('hidden', r.kind !== 'survival');
     $('result-rank-name').textContent = r.title;
     $('btn-share').href = 'https://x.com/intent/post?text=' + encodeURIComponent(shareText(r));
@@ -4845,7 +4849,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
           ctx.translate(e.x, e.y); ctx.rotate(-0.12); ctx.scale(sc, sc);
           ctx.strokeStyle = '#d0201a'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(0, 0, 92, 0, TAU); ctx.stroke();
           ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 78, 0, TAU); ctx.stroke();
-          ctx.fillStyle = '#d0201a'; ctx.font = `900 ${EN ? 40 : 66}px ${Weapon.FONT_FAMILY || 'serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#d0201a'; ctx.font = `900 ${I18N.latin ? 40 : 66}px ${Weapon.FONT_FAMILY || 'serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(L('増税', 'TAX'), 0, 4);
           if (e.t === 8) { shake = Math.max(shake, 20); addFx('ring', e.x, e.y, { color: '#d0201a', life: 18, big: true }); }
           break;
@@ -5911,7 +5915,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       } else if (p.kind === 'boomer') {
         Texture.draw(ctx, p.owner.weapon.ch, 0, 0, Math.round(p.size || 44), weaponStyle(p.owner.weapon), p.life * 0.45);   // 手に持っていた卍そのものが回って飛ぶ
       } else if (p.kind === 'word') {                                // 母の小言
-        ctx.font = `bold ${EN ? 18 : 22}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `bold ${I18N.latin ? 18 : 22}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = '#ffffff'; ctx.strokeText(p.text, 0, 0);
         ctx.fillStyle = '#c0392b'; ctx.fillText(p.text, 0, 0);
       } else if (p.kind === 'rock') {                                // 岩：投げた岩
@@ -5973,7 +5977,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       ctx.restore();
       ctx.fillStyle = '#222'; ctx.font = 'bold 18px sans-serif'; ctx.textBaseline = 'top';
       ctx.textAlign = alignRight ? 'right' : 'left';
-      outlined(L(`${label}『${f.weapon.ch}』${f.weapon.strokes}画`, `${label} ${f.weapon.ch} ${f.weapon.strokes} strokes`), alignRight ? x + bw : x, 60);
+      outlined(L(`${label}『${f.weapon.ch}』${f.weapon.strokes}画`, '{0} {1} {2} strokes', [label, f.weapon.ch, f.weapon.strokes]), alignRight ? x + bw : x, 60);
     };
     const mg = portrait ? 16 : 30;
     bar(mg, m.p, false, m.names[0]);
@@ -5993,13 +5997,13 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     }
     if (m.kind === 'survival') {                           // 勝ち抜き：何人目か
       ctx.font = 'bold 16px sans-serif';
-      outlined(L(`${(m.stage || 0) + 1}人目${m.boss ? ' ボス' : ''}`, `Opponent #${(m.stage || 0) + 1}${m.boss ? ' BOSS' : ''}`), W / 2, portrait ? 58 : 66, m.boss ? '#c8211a' : null);
+      outlined(L(`${(m.stage || 0) + 1}人目${m.boss ? ' ボス' : ''}`, m.boss ? 'Opponent #{0} BOSS' : 'Opponent #{0}', [(m.stage || 0) + 1]), W / 2, portrait ? 58 : 66, m.boss ? '#c8211a' : null);
     }
 
     // 縦画面では地面の下に、お互いの武器と効果を表示
     if (portrait) {
       const top = GROUND + 30, area = H - GROUND - 40;
-      const sz = Math.min(EN ? 96 : 110, area * (EN ? 0.48 : 0.55));   // 英語は意味の行が増えるので少し小さく
+      const sz = Math.min(I18N.latin ? 96 : 110, area * (I18N.latin ? 0.48 : 0.55));   // 英語は意味の行が増えるので少し小さく
       if (ready(IMG.bg)) {                                          // 背景の絵の上でも文字が読めるように下敷き
         ctx.fillStyle = 'rgba(253,246,227,0.85)';
         ctx.beginPath(); ctx.roundRect(10, GROUND + 14, W - 20, H - GROUND - 22, 14); ctx.fill();
@@ -6008,12 +6012,12 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
         drawWeaponGlyph(f.weapon, cx, top + sz * 0.5, sz, 0);
         ctx.fillStyle = '#4a3416'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
         ctx.font = 'bold 18px sans-serif';
-        ctx.fillText(L(`${label}  ${f.weapon.strokes}画`, `${label}  ${f.weapon.strokes} strokes`), cx, top + sz * 1.4);
+        ctx.fillText(L(`${label}  ${f.weapon.strokes}画`, '{0}  {1} strokes', [label, f.weapon.strokes]), cx, top + sz * 1.4);
         // 英語版は字の意味も出す（例：“cat”）
-        const mean = EN ? meaningOf(f.weapon.ch) : '';
+        const mean = meaningOf(f.weapon.ch);
         if (mean) { ctx.font = 'italic bold 14px sans-serif'; ctx.fillStyle = '#8a1c14'; ctx.fillText(`“${mean}”`, cx, top + sz * 1.4 + 22, W / 2 - 20); ctx.fillStyle = '#4a3416'; }
-        ctx.font = EN ? '13px sans-serif' : '14px sans-serif';
-        wrapText(f.weapon.effect || f.weapon.effectText !== L('なし', 'None') ? f.weapon.effectText : L('特殊効果なし', 'No special effect'), cx, top + sz * 1.4 + (mean ? 42 : 26), W / 2 - 30, EN ? 16 : 18);
+        ctx.font = I18N.latin ? '13px sans-serif' : '14px sans-serif';
+        wrapText(f.weapon.effect || f.weapon.effectText !== L('なし', 'None') ? f.weapon.effectText : L('特殊効果なし', 'No special effect'), cx, top + sz * 1.4 + (mean ? 42 : 26), W / 2 - 30, I18N.latin ? 16 : 18);
       };
       card(W * 0.25, m.p, m.names[0]); card(W * 0.75, m.c, m.names[1]);
       Texture.draw(ctx, 'VS', W / 2, top + sz * 0.5, 40, 'red');
@@ -6022,7 +6026,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   function wrapText(str, cx, y, maxW, lh) {
     let line = '';
     // 英語は単語ごと、日本語は1文字ごとに折り返す
-    const parts = EN ? str.split(/(?<= )/) : [...str];   // 「（www）」のような英字まじりの日本語も1文字ずつ
+    const parts = !I18N.cjk ? str.split(/(?<= )/) : [...str];   // 「（www）」のような英字まじりの日本語も1文字ずつ
     for (const part of parts) {
       if (line && ctx.measureText(line + part).width > maxW) { ctx.fillText(line.trimEnd(), cx, y); line = part.trimStart(); y += lh; }
       else line += part;
@@ -6088,8 +6092,8 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       const words = name.split(' '), chars = [...name];
       const lines = name.length > 11 && words.length > 1
         ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')]
-        : !EN && chars.length >= 4 ? [chars.slice(0, JA_BREAK[name] || chars.length >> 1).join(''), chars.slice(JA_BREAK[name] || chars.length >> 1).join('')] : [name];
-      const jaTwo = !EN && lines.length > 1, gap = jaTwo ? 64 : 50;
+        : I18N.cjk && chars.length >= 4 ? [chars.slice(0, JA_BREAK[name] || chars.length >> 1).join(''), chars.slice(JA_BREAK[name] || chars.length >> 1).join('')] : [name];
+      const jaTwo = I18N.cjk && lines.length > 1, gap = jaTwo ? 64 : 50;
       lines.forEach((ln, i) => {
         const size = Math.round(Texture.fitSize(ln, jaTwo ? 62 : lines.length > 1 ? 44 : 60, maxW));
         // 漢字の2行目は少し右にずらして、勢いを出す
@@ -6320,29 +6324,33 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   }
   const input = $('kanji-input');
   // ---------- 英語版：字の意味と、英単語から漢字を探す（kanji-meanings.js）----------
+  // 英語・スペイン語・ポルトガル語は字の意味、韓国語はハングルの読み（KANJIDIC2）。繁体字中国語と日本語は出さない（字を読めるので）
   const MEANINGS = new Map();
-  for (const line of (window.KANJI_MEANINGS_RAW || '').split('\n')) {
+  const RAW = { en: window.KANJI_MEANINGS_RAW, es: window.KANJI_MEANINGS_ES, pt: window.KANJI_MEANINGS_PT, ko: window.KANJI_MEANINGS_KO }[I18N.lang] || '';
+  for (const line of RAW.split('\n')) {
     const ch = [...line][0];
     if (ch) MEANINGS.set(ch, line.slice(ch.length).split(';'));
   }
-  // KANJIDIC2 に無いが、ゲームではおなじみの意味を先頭に足す（表示と英単語さがしの両方に効く）
-  for (const [ch, word] of [['忍', 'ninja']]) MEANINGS.set(ch, [word, ...(MEANINGS.get(ch) || [])]);
+  // KANJIDIC2 に無いが、ゲームではおなじみの意味を先頭に足す（表示と言葉さがしの両方に効く）
+  if (I18N.latin) for (const [ch, word] of [['忍', 'ninja']]) MEANINGS.set(ch, [word, ...(MEANINGS.get(ch) || [])]);
+  const SEARCH = MEANINGS.size > 0;                // 言葉（読み）から漢字を探せる言語か
   const meaningOf = (ch) => (MEANINGS.get(ch) || []).slice(0, 2).join(', ');
   function showMeaning(ch) {
-    const m = EN ? meaningOf(ch) : '';
+    const m = meaningOf(ch);
     $('st-meaning-row').classList.toggle('hidden', !m);
     $('st-meaning').textContent = m;
   }
-  let specialText = null;   // 特別な字の英語の効果説明（効果の言葉でも探せるように）
+  let specialText = null;   // 特別な字の効果説明（効果の言葉でも探せるように）
+  const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');   // 大文字・アクセントの違いは無視（ハングルは元に戻す）
   function searchWord(q) {
-    q = q.trim().toLowerCase().replace(/[^a-z' -]/g, '');
-    if (q.length < 2) return [];
-    if (!specialText) specialText = new Map(Weapon.SPECIAL_LIST.map((c) => [c, Weapon.make(c).effectText.toLowerCase()]));
-    const words = (s) => s.split(/[^a-z']+/);
+    q = norm(q.trim()).replace(/[^\p{L}' -]/gu, '');
+    if (q.length < (I18N.lang === 'ko' ? 1 : 2)) return [];
+    if (!specialText) specialText = new Map(Weapon.SPECIAL_LIST.map((c) => [c, norm(Weapon.make(c).effectText)]));
+    const words = (s) => s.split(/[^\p{L}']+/u);
     // 並び順：1番目の意味がぴったり → どれかの意味がぴったり → 意味の中の単語 → 特別な字の効果説明 → 前方一致
     const tiers = [[], [], [], [], []];
     for (const [ch, ms] of MEANINGS) {
-      const low = ms.map((s) => s.toLowerCase());
+      const low = ms.map(norm);
       if (low[0] === q) tiers[0].push(ch);
       else if (low.includes(q)) tiers[1].push(ch);
       else if (low.some((s) => words(s).includes(q))) tiers[2].push(ch);
@@ -6356,17 +6364,17 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   function showWordResults() {
     const box = $('word-results');
     const q = input.value.trim();
-    if (!EN || !/[a-z]/i.test(q)) { box.classList.add('hidden'); return false; }
+    if (!SEARCH || !/[\p{Script=Latin}\p{Script=Hangul}]/u.test(q)) { box.classList.add('hidden'); return false; }
     const hits = searchWord(q);
     box.innerHTML = '';
     box.classList.remove('hidden');
-    $('input-error').textContent = q.length < 2 ? '' : hits.length ? 'Tap a kanji:' : `No kanji found for "${q}"`;
+    $('input-error').textContent = !hits.length && q.length < 2 ? '' : hits.length ? L('漢字をタップ：', 'Tap a kanji:') : L('', 'No kanji found for "{0}"', [q]);
     $('input-error').style.color = hits.length ? '#555' : '';
     for (const ch of hits) {
       const b = document.createElement('button');
       b.className = 'chip word-chip';
       const k = document.createElement('b'); k.textContent = ch;
-      const s = document.createElement('small'); s.textContent = (MEANINGS.get(ch) || [Weapon.isSpecial(ch) ? 'special' : ''])[0];
+      const s = document.createElement('small'); s.textContent = (MEANINGS.get(ch) || [Weapon.isSpecial(ch) ? L('特別', 'special') : ''])[0];
       b.append(k, s);
       if (Weapon.isSpecial(ch)) b.classList.add('special');
       b.addEventListener('click', () => pick(ch));
@@ -6374,7 +6382,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     }
     return true;
   }
-  if (EN) { input.maxLength = 24; $('input-hint').classList.remove('hidden'); }
+  if (SEARCH) { input.maxLength = 24; $('input-hint').classList.remove('hidden'); }
   function refreshPreview() {
     if (showWordResults()) {
       $('btn-fight').disabled = true; $('preview').classList.add('hidden'); current = null;
@@ -6388,7 +6396,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     if (!v.ok) return;
     const w = Weapon.make(v.ch);
     drawPreview(w);
-    $('st-strokes').textContent = L(w.strokes + '画' + (w.estimated ? '（推定）' : ''), w.strokes + (w.estimated ? ' (estimated)' : ''));
+    $('st-strokes').textContent = L(w.strokes + '画' + (w.estimated ? '（推定）' : ''), w.estimated ? '{0} (estimated)' : '{0}', [w.strokes]);
     $('st-power').textContent = w.stars.power;
     $('st-speed').textContent = w.stars.speed;
     $('st-reach').textContent = w.stars.reach;
@@ -6406,7 +6414,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     $('mode-switch').classList.toggle('hidden', !solo);
     for (const b of document.querySelectorAll('#mode-switch .seg')) b.setAttribute('aria-pressed', String(b.dataset.kind === mode.kind));
     $('best-record').classList.toggle('hidden', mode.kind !== 'survival');
-    $('best-record').textContent = best.wins > 0 ? L(`最高記録：『${best.ch}』で${best.wins}連勝`, `Best: ${best.wins} wins with ${best.ch}`) : L('負けるまで戦い続ける。何連勝できるか', 'Fight until you lose. How many wins can you get?');
+    $('best-record').textContent = best.wins > 0 ? L(`最高記録：『${best.ch}』で${best.wins}連勝`, 'Best: {0} wins with {1}', [best.wins, best.ch]) : L('負けるまで戦い続ける。何連勝できるか', 'Fight until you lose. How many wins can you get?');
   }
   // 2人対戦は、前の人の字が見えないように毎回空にする
   function openInput(clear) {
@@ -6525,8 +6533,8 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     $('screen-dex').scrollTop = 0;
   }
   function buildDex() {
-    $('dex-count').textContent = L(`発見 ${found.size}／${TOTAL}`, `Found ${found.size}/${TOTAL}`);
-    $('dex-seal').textContent = allFound() ? L('隠し字『龘』の封印が解けている', 'The secret kanji 龘 is unsealed') : L(`あと${TOTAL - found.size}字見つけると、隠し字の封印が解ける`, `Find ${TOTAL - found.size} more to unseal the secret kanji`);
+    $('dex-count').textContent = L(`発見 ${found.size}／${TOTAL}`, 'Found {0}/{1}', [found.size, TOTAL]);
+    $('dex-seal').textContent = allFound() ? L('隠し字『龘』の封印が解けている', 'The secret kanji 龘 is unsealed') : L(`あと${TOTAL - found.size}字見つけると、隠し字の封印が解ける`, 'Find {0} more to unseal the secret kanji', [TOTAL - found.size]);
     $('btn-cert').classList.toggle('hidden', !allFound());
     const grid = $('dex-grid');
     grid.innerHTML = '';
@@ -6650,7 +6658,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       const root = document.createElement('div');
       root.className = 'dexr' + (item.divine ? ' divine' : '');
       root.setAttribute('role', 'dialog');
-      root.setAttribute('aria-label', L(`漢字図鑑に『${item.ch}』が登録された`, `${item.ch} was added to the Kanjidex`));
+      root.setAttribute('aria-label', L(`漢字図鑑に『${item.ch}』が登録された`, '{0} was added to the Kanjidex', [item.ch]));
       root.innerHTML = '<div class="dexr-fx" aria-hidden="true"></div><div class="dexr-box"><p class="dexr-head"></p><p class="dexr-sub"></p>'
         + '<div class="dexr-stage"></div><div class="dexr-grid"></div><div class="dexr-bar"><i></i></div><p class="dexr-count"></p>'
         + '<p class="dexr-next"></p><div class="dexr-btns"></div></div>';
@@ -6671,7 +6679,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
           const nx = root.querySelector('.dexr-next');
           for (const el of grid.querySelectorAll('.dexr-cell.on')) el.classList.remove('on');
           cell.classList.add('on');
-          nx.textContent = ch === '龘' ? L('特別な漢字100字をすべて見つけると封印が解ける', 'Find all 100 special kanji to unseal it') : L(`ヒント：${hintOf(ch)}`, `Hint: ${hintOf(ch)}`);
+          nx.textContent = ch === '龘' ? L('特別な漢字100字をすべて見つけると封印が解ける', 'Find all 100 special kanji to unseal it') : L(`ヒント：${hintOf(ch)}`, 'Hint: {0}', [hintOf(ch)]);
           nx.classList.add('show'); sfx('click');
         });
         grid.appendChild(cell);
@@ -6694,7 +6702,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       const head = root.querySelector('.dexr-head'), sub = root.querySelector('.dexr-sub'), btns = root.querySelector('.dexr-btns');
       const total = TOTAL, before = Math.max(0, (item.count || found.size) - 1);
       const count = root.querySelector('.dexr-count'), bar = root.querySelector('.dexr-bar i'), next = root.querySelector('.dexr-next');
-      const setCount = (n) => { count.textContent = L(`発見 ${n} ／ ${total}`, `Found ${n} / ${total}`); bar.style.width = (n / total * 100) + '%'; };
+      const setCount = (n) => { count.textContent = L(`発見 ${n} ／ ${total}`, 'Found {0} / {1}', [n, total]); bar.style.width = (n / total * 100) + '%'; };
       setCount(item.ch === '龘' ? total : before);
       $('wrap').appendChild(root);
       let skip = false;
@@ -6706,7 +6714,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
         // ---- 神・龘：封印解放 ----
         head.textContent = L('封印解放', 'SEAL BROKEN');
         sub.textContent = item.ch === '神'
-          ? L(`勝ち抜き${item.wins || 10}連勝。漢字ファイターの神にだけ許された字`, `${item.wins || 10} wins in a row. The kanji only a Kanji Fighter God may wield`)
+          ? L(`勝ち抜き${item.wins || 10}連勝。漢字ファイターの神にだけ許された字`, '{0} wins in a row. The kanji only a Kanji Fighter God may wield', [item.wins || 10])
           : L('特別な漢字100字をすべて見つけた者だけが使える、伝説の漢字', 'The legendary kanji, for those who found all 100 special kanji');
         root.classList.add('dark');
         sfx('cutin');
@@ -6730,7 +6738,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
         await pause(2200);
       } else {
         head.textContent = L('漢字図鑑に登録！', 'Added to the Kanjidex!');
-        sub.textContent = L(`『${item.ch}』で勝った！`, `You won with ${item.ch}!`);
+        sub.textContent = L(`『${item.ch}』で勝った！`, 'You won with {0}!', [item.ch]);
         head.classList.add('show'); sub.classList.add('show');
         await anim(root, [{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: 'forwards' });
         sfx('proc');
@@ -6764,14 +6772,14 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
       else if (left > 0) {
         // 次のヒントは出さない（？のマスをタップすると、その字のヒントが見られる）
         next.textContent = L(`あと${left}字。${allFound() ? '' : '100字そろうと隠し字の封印が解ける。'}「？」をタップするとヒントが見られる`,
-          `${left} to go. Tap a "?" to see its hint`);
+          '{0} to go. Tap a "?" to see its hint', [left]);
       } else next.textContent = L('100字すべて見つけた！', 'All 100 found!');
       next.classList.add('show');
       // ボタン（神・龘は自慢用のシェアも）
       if (item.ch === '神') {
         const a = document.createElement('a'); a.className = 'btn btn-x'; a.target = '_blank'; a.rel = 'noopener';
         const text = item.ch === '神'
-          ? L(`漢字ファイターで勝ち抜き${item.wins || 10}連勝！『神』の封印を解いて「漢字ファイターの神」になった`, `${item.wins || 10} wins in a row in Kanji Fighter! I broke the seal on 神 and became a Kanji Fighter God`)
+          ? L(`漢字ファイターで勝ち抜き${item.wins || 10}連勝！『神』の封印を解いて「漢字ファイターの神」になった`, '{0} wins in a row in Kanji Fighter! I broke the seal on 神 and became a Kanji Fighter God', [item.wins || 10])
           : L('漢字ファイターで特別な漢字100字をすべて見つけて、隠し字『龘』の封印を解いた！', 'I found all 100 special kanji in Kanji Fighter and broke the seal on the secret kanji 龘!');
         a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + '\n' + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL);
         a.textContent = L('𝕏 で自慢する', 'Brag on 𝕏');
@@ -6807,13 +6815,13 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
     if (inDex(ch)) {
       const w = Weapon.make(ch), e = dex[ch] || {};
       Texture.draw(g, ch, c.width / 2, c.height / 2, 120, ch === '神' || ch === '龘' ? 'gold' : 'red');
-      $('dex-name').textContent = L(`『${ch}』 ${w.strokes}画`, `${ch}  ${w.strokes} strokes` + (meaningOf(ch) ? ` · ${meaningOf(ch)}` : ''));
+      $('dex-name').textContent = L(`『${ch}』 ${w.strokes}画`, '{0}  {1} strokes', [ch, w.strokes]) + (I18N.lang !== 'ja' && meaningOf(ch) ? ` · ${meaningOf(ch)}` : '');
       $('dex-text').textContent = w.effectText;
-      $('dex-meta').textContent = L(`初めて使った日：${showDate(e.first) || '記録なし'}\nこの字での勝ち：${e.wins || 0}回`, `First used: ${showDate(e.first) || 'no record'}\nWins with it: ${e.wins || 0}`);
+      $('dex-meta').textContent = L(`初めて使った日：${showDate(e.first) || '記録なし'}\nこの字での勝ち：${e.wins || 0}回`, 'First used: {0}\nWins with it: {1}', [showDate(e.first) || L('記録なし', 'no record'), e.wins || 0]);
     } else {
       Texture.draw(g, '？', c.width / 2, c.height / 2, 110, 'silver');
       $('dex-name').textContent = L('まだ見つけていない字', 'Not found yet');
-      $('dex-text').textContent = L(`ヒント：${hintOf(ch)}`, `Hint: ${hintOf(ch)}`);
+      $('dex-text').textContent = L(`ヒント：${hintOf(ch)}`, 'Hint: {0}', [hintOf(ch)]);
       $('dex-meta').textContent = L('その字で勝つと図鑑に登録される', 'Win with it to add it to the Kanjidex');
     }
     box.classList.remove('hidden');
@@ -6822,7 +6830,7 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   input.addEventListener('compositionend', refreshPreview);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) go(); });
   $('btn-start').addEventListener('click', () => { sfx('click'); openInput(); });
-  $('btn-versus').addEventListener('click', () => { sfx('click'); mode.kind = 'versus'; mode.step = 1; openInput(true); });
+  $('btn-versus').addEventListener('click', () => { sfx('click'); if (!IN_APP) { openPromo('versus'); return; } mode.kind = 'versus'; mode.step = 1; openInput(true); });
   $('btn-pass').addEventListener('click', () => { sfx('click'); openInput(true); });
   $('btn-fight').addEventListener('click', () => { sfx('click'); go(); });
   $('btn-again').addEventListener('click', () => {
@@ -6836,8 +6844,8 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   });
   $('btn-next').addEventListener('click', () => { sfx('click'); if (run) launch(lastPlayerCh, survivalRival(run.wins)); });
   $('btn-quit').addEventListener('click', () => { sfx('click'); if (run && runMatch) endWith(runMatch, null, true); });
-  $('btn-dex').addEventListener('click', () => { sfx('click'); openDex('screen-title'); });
-  $('found-hint').addEventListener('click', () => { sfx('click'); openDex('screen-input'); });
+  $('btn-dex').addEventListener('click', () => { sfx('click'); if (IN_APP) openDex('screen-title'); else openPromo('dex'); });
+  $('found-hint').addEventListener('click', () => { sfx('click'); if (IN_APP) openDex('screen-input'); else openPromo('dex'); });
   $('btn-result-dex').addEventListener('click', () => { sfx('click'); openDex('screen-result'); });
   $('btn-dex-back').addEventListener('click', () => { sfx('click'); showScreen(dexFrom); });
   $('btn-cert').addEventListener('click', () => { sfx('click'); showCert(false); });
@@ -6847,15 +6855,45 @@ const effectName = (e) => (EN ? EFFECT_NAME_EN[e] : EFFECT_NAME[e]);
   $('btn-title').addEventListener('click', () => { sfx('click'); toTitle(); });
   $('btn-input-back').addEventListener('click', () => { sfx('click'); toTitle(); });
   // 言語の切り替え（読み込み直す）
-  $('btn-lang').textContent = EN ? '日本語' : 'English';
-  $('btn-lang').addEventListener('click', () => { sfx('click'); I18N.setLang(EN ? 'ja' : 'en'); });
+  // 言語の一覧（押すと6言語から選べる）
+  $('btn-lang').textContent = '🌐 ' + I18N.NAMES[I18N.lang];
+  $('btn-lang').addEventListener('click', () => { sfx('click'); $('lang-menu').classList.remove('hidden'); });
+  for (const l of I18N.LANGS) {
+    const b = document.createElement('button');
+    b.className = 'btn btn-sub lang-item' + (l === I18N.lang ? ' on' : '');
+    b.lang = l === 'zh' ? 'zh-Hant' : l;
+    b.textContent = I18N.NAMES[l];
+    b.addEventListener('click', () => { sfx('click'); if (l === I18N.lang) $('lang-menu').classList.add('hidden'); else I18N.setLang(l); });
+    $('lang-list').appendChild(b);
+  }
+  $('btn-lang-close').addEventListener('click', () => { sfx('click'); $('lang-menu').classList.add('hidden'); });
 
-  // アプリの中（iOS版）かどうか。アプリでは「写真に保存」を残し、Web版ではアプリ版への入口を出す
-  const IN_APP = !!(window.Capacitor && (typeof Capacitor.isNativePlatform !== 'function' || Capacitor.isNativePlatform()));
-  // App Store のページのURL。アプリが公開されたらここに入れると、結果画面に「アプリ版はこちら」が出る
+  // ---------- Web版 → アプリ版への導線（白猫vs黒猫リバーシと同じ形）----------
+  // タイトルの帯・グレーのボタン（ふたりで対戦・漢字図鑑）・結果画面のボタン・特別な漢字の発見から『アプリ版でできること』を開く
+  // App Store のページのURL。アプリが公開されたらここに入れる（空のあいだは「近日公開」）
   const APP_URL = '';
-  if (!IN_APP) $('btn-save').classList.add('hidden');
-  if (APP_URL && !IN_APP) { $('btn-app').href = APP_URL; $('btn-app').classList.remove('hidden'); $('btn-app').addEventListener('click', () => sfx('click')); }
+  function openPromo(k) {
+    for (const el of document.querySelectorAll('#app-promo .pr')) el.classList.toggle('hl', el.dataset.k === k);
+    $('app-promo').classList.remove('hidden');
+  }
+  if (IN_APP) {
+    for (const id of ['app-band', 'btn-result-app']) $(id).classList.add('hidden');
+  } else {
+    $('btn-save').classList.add('hidden');
+    $('btn-result-dex').classList.add('hidden');
+    for (const id of ['btn-versus', 'btn-dex']) $(id).classList.add('locked');
+  }
+  $('app-band').addEventListener('click', () => { sfx('click'); openPromo(''); });
+  $('btn-result-app').addEventListener('click', () => { sfx('click'); openPromo(''); });
+  for (const id of ['result-news', 'next-news']) $(id).addEventListener('click', () => { if ($(id).classList.contains('to-app')) { sfx('click'); openPromo('dex'); } });
+  $('btn-promo-close').addEventListener('click', () => { sfx('click'); $('app-promo').classList.add('hidden'); });
+  if (APP_URL) $('btn-promo-app').href = APP_URL;
+  else $('btn-promo-app').innerHTML = L('📱 アプリ版をダウンロード<small>近日公開</small>', '📱 Get the app<small>Coming soon</small>');
+  $('btn-promo-app').addEventListener('click', (e) => {
+    sfx('click');
+    if (!APP_URL) { e.preventDefault(); const t = $('promo-soon'); t.classList.remove('hidden'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), 2200); }
+  });
+  $('btn-follow').addEventListener('click', () => sfx('click'));
   // 結果を画像で保存
   //  1) claude.ai のアーティファクトでは「downloads」機能で保存の確認を出す（スマホでも保存できる）
   //  2) index.html を直接開いたときは、ふつうにダウンロード
