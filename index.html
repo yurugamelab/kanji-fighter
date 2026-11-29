@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@900&family=Yuji+Boku&family=Anton&display=swap">
-<link rel="stylesheet" href="style.css?v=202611300219">
+<link rel="stylesheet" href="style.css?v=202611300251">
 </head>
 <body>
 <div id="wrap">
@@ -49,7 +49,7 @@
       <button id="btn-lang" class="link-btn lang-btn" aria-label="言語 / Language">English</button>
       <button id="btn-credits" class="link-btn credit-btn" data-en="Credits">クレジット</button>
     </div>
-    <p class="credit" data-en="©️Yurugame Lab">©️ゆるゲー紹介屋さん</p>
+    <p class="credit" data-en="©️Yurugame Picks">©️ゆるゲー紹介屋さん</p>
     <!-- 起動時：タップすると音が鳴らせるようになり、タイトルの曲が始まる -->
     <button id="tap-start" class="tap-start"><span class="tap-big">TAP TO START</span><span class="tap-small" data-en="Sound on 🔊">タップしてスタート 🔊</span></button>
   </section>
@@ -58,6 +58,8 @@
   <section id="screen-dex" class="screen hidden">
     <h2 data-en="Kanjidex">漢字図鑑</h2>
     <p id="dex-count" class="dex-count"></p>
+    <!-- Web版だけ：図鑑はヒントを見るだけ（記録はアプリ版）。押すとアプリ版の紹介 -->
+    <button id="dex-app-note" class="result-news to-app dex-app-note hidden" data-en="📱 In the app, special kanji you win with are recorded here ›">📱 アプリ版なら、勝った特別な漢字がここに記録されるよ ›</button>
     <p class="dex-tip" data-en="Tap a ? to see its hint">「？」をタップでヒント</p>
     <div id="dex-info" class="dex-info hidden" aria-live="polite">
       <canvas id="dex-char" class="dex-char" width="180" height="180"></canvas>
@@ -98,7 +100,7 @@
         Anton © 2020 The Anton Project Authors<br>
         <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License 1.1</a></dd>
       <dt data-en="Made by">制作</dt>
-      <dd><span data-en="Yuruge Lab">ゆるゲー研究所</span><br>
+      <dd><span data-en="Yurugame Picks">ゆるゲー紹介屋さん</span><br>
         <a href="https://yurugamelab.github.io/kanji-fighter/privacy.html" target="_blank" rel="noopener" data-en="Privacy Policy">プライバシーポリシー</a></dd>
     </dl>
     <button id="btn-credits-back" class="btn btn-sub" data-en="Back">もどる</button>
@@ -172,7 +174,7 @@
       <a id="btn-share" class="btn btn-x" href="https://x.com/intent/post" target="_blank" rel="noopener" data-en="Share on 𝕏">𝕏 でシェア</a>
       <!-- Web版だけ：アプリ版の紹介を開く -->
       <button id="btn-result-app" class="btn btn-app wide" data-en="📱 Get the app">📱 アプリ版をダウンロード</button>
-      <a id="btn-follow" class="btn btn-sub wide btn-follow" href="https://x.com/Yurugamelab" target="_blank" rel="noopener" data-en="Follow Yurugame Lab">ゆるゲー紹介屋さんをフォロー</a>
+      <a id="btn-follow" class="btn btn-sub wide btn-follow" href="https://x.com/Yurugamelab" target="_blank" rel="noopener" data-en="&lt;span class=&quot;x-logo&quot;&gt;𝕏&lt;/span&gt;&lt;span&gt;Follow Yurugame Picks on X&lt;small&gt;@Yurugamelab&lt;/small&gt;&lt;/span&gt;"><span class="x-logo">𝕏</span><span>Xでゆるゲー紹介屋さんをフォロー<small>@Yurugamelab</small></span></a>
     </div>
     <button id="btn-result-dex" class="link-btn" data-en="Open Kanjidex ›">漢字図鑑を見る ›</button>
   </section>
@@ -210,15 +212,15 @@
   <button id="btn-sound" class="sound-btn" aria-label="音を消す">🔊</button>
 </div>
 
-<script src="i18n-tr.js?v=202611300219"></script>
-<script src="i18n.js?v=202611300219"></script>
-<script src="sound.js?v=202611300219"></script>
-<script src="kanji-data.js?v=202611300219"></script>
-<script src="kanji-meanings.js?v=202611300219"></script>
-<script src="kanji-shapes.js?v=202611300219"></script>
-<script src="weapon.js?v=202611300219"></script>
-<script src="texture.js?v=202611300219"></script>
-<script src="game.js?v=202611300219"></script>
-<script type="module" src="char3d.js?v=202611300219"></script>
+<script src="i18n-tr.js?v=202611300251"></script>
+<script src="i18n.js?v=202611300251"></script>
+<script src="sound.js?v=202611300251"></script>
+<script src="kanji-data.js?v=202611300251"></script>
+<script src="kanji-meanings.js?v=202611300251"></script>
+<script src="kanji-shapes.js?v=202611300251"></script>
+<script src="weapon.js?v=202611300251"></script>
+<script src="texture.js?v=202611300251"></script>
+<script src="game.js?v=202611300251"></script>
+<script type="module" src="char3d.js?v=202611300251"></script>
 </body>
 </html>

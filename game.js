@@ -112,7 +112,7 @@
     if (unlockedNow) { Weapon.setUnlocked(true); try { localStorage.setItem(COMPLETE_KEY, today()); } catch (e) {} }
     return { ch, count: found.size, unlockedNow };
   }
-  function updateHint() { if (!IN_APP) { $('found-hint').textContent = L('📱 漢字図鑑はアプリ版で遊べます ›', '📱 The Kanjidex is in the app ›'); return; } $('found-hint').textContent = L(`特別な漢字 発見 ${found.size}／${TOTAL}　図鑑を見る ›`, 'Special kanji found: {0}/{1}  Open Kanjidex ›', [found.size, TOTAL]); }
+  function updateHint() { if (!IN_APP) { $('found-hint').textContent = L('漢字図鑑でヒントを見る ›', 'See hints in the Kanjidex ›'); return; } $('found-hint').textContent = L(`特別な漢字 発見 ${found.size}／${TOTAL}　図鑑を見る ›`, 'Special kanji found: {0}/{1}  Open Kanjidex ›', [found.size, TOTAL]); }
 
   // ---------- 漢字図鑑の記録（初めて使った日・その字での勝ち数）----------
   const DEX_KEY = 'kanji-fighter-dex';
@@ -6533,6 +6533,9 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     $('screen-dex').scrollTop = 0;
   }
   function buildDex() {
+    // Web版は見るだけ（ヒントは見られる・記録はアプリ版）。数と封印の話の代わりに、アプリ版の案内を出す
+    for (const id of ['dex-count', 'dex-seal']) $(id).classList.toggle('hidden', !IN_APP);
+    $('dex-app-note').classList.toggle('hidden', IN_APP);
     $('dex-count').textContent = L(`発見 ${found.size}／${TOTAL}`, 'Found {0}/{1}', [found.size, TOTAL]);
     $('dex-seal').textContent = allFound() ? L('隠し字『龘』の封印が解けている', 'The secret kanji 龘 is unsealed') : L(`あと${TOTAL - found.size}字見つけると、隠し字の封印が解ける`, 'Find {0} more to unseal the secret kanji', [TOTAL - found.size]);
     $('btn-cert').classList.toggle('hidden', !allFound());
@@ -6822,7 +6825,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       Texture.draw(g, '？', c.width / 2, c.height / 2, 110, 'silver');
       $('dex-name').textContent = L('まだ見つけていない字', 'Not found yet');
       $('dex-text').textContent = L(`ヒント：${hintOf(ch)}`, 'Hint: {0}', [hintOf(ch)]);
-      $('dex-meta').textContent = L('その字で勝つと図鑑に登録される', 'Win with it to add it to the Kanjidex');
+      $('dex-meta').textContent = IN_APP ? L('その字で勝つと図鑑に登録される', 'Win with it to add it to the Kanjidex') : L('アプリ版なら、その字で勝つと図鑑に登録される', 'In the app, win with it to add it to the Kanjidex');
     }
     box.classList.remove('hidden');
   }
@@ -6844,8 +6847,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   });
   $('btn-next').addEventListener('click', () => { sfx('click'); if (run) launch(lastPlayerCh, survivalRival(run.wins)); });
   $('btn-quit').addEventListener('click', () => { sfx('click'); if (run && runMatch) endWith(runMatch, null, true); });
-  $('btn-dex').addEventListener('click', () => { sfx('click'); if (IN_APP) openDex('screen-title'); else openPromo('dex'); });
-  $('found-hint').addEventListener('click', () => { sfx('click'); if (IN_APP) openDex('screen-input'); else openPromo('dex'); });
+  $('btn-dex').addEventListener('click', () => { sfx('click'); openDex('screen-title'); });   // Web版も開ける（ヒントを見るだけ）
+  $('found-hint').addEventListener('click', () => { sfx('click'); openDex('screen-input'); });
   $('btn-result-dex').addEventListener('click', () => { sfx('click'); openDex('screen-result'); });
   $('btn-dex-back').addEventListener('click', () => { sfx('click'); showScreen(dexFrom); });
   $('btn-cert').addEventListener('click', () => { sfx('click'); showCert(false); });
@@ -6880,11 +6883,11 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     for (const id of ['app-band', 'btn-result-app']) $(id).classList.add('hidden');
   } else {
     $('btn-save').classList.add('hidden');
-    $('btn-result-dex').classList.add('hidden');
-    for (const id of ['btn-versus', 'btn-dex']) $(id).classList.add('locked');
+    $('btn-versus').classList.add('locked');
   }
   $('app-band').addEventListener('click', () => { sfx('click'); openPromo(''); });
   $('btn-result-app').addEventListener('click', () => { sfx('click'); openPromo(''); });
+  $('dex-app-note').addEventListener('click', () => { sfx('click'); openPromo('dex'); });
   for (const id of ['result-news', 'next-news']) $(id).addEventListener('click', () => { if ($(id).classList.contains('to-app')) { sfx('click'); openPromo('dex'); } });
   $('btn-promo-close').addEventListener('click', () => { sfx('click'); $('app-promo').classList.add('hidden'); });
   if (APP_URL) $('btn-promo-app').href = APP_URL;
