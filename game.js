@@ -611,7 +611,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         const target = ((inp.right ? 1 : 0) - (inp.left ? 1 : 0)) * this.moveSpeed();
         // 水：濡れていると氷の上のように滑る
         this.vx = this.slip > 0 && this.onGround ? this.vx * 0.96 + target * 0.05 : target;
-        if (pressed('up') && this.onGround && this.canJump()) { this.vy = -15; this.onGround = false; }
+        if (pressed('up') && this.onGround && this.canJump()) { this.vy = -15; this.onGround = false; sfx('jump'); }
         if (this.fx === 'hop' && this.onGround) { this.vy = -8; this.onGround = false; }
         if (this.fx === 'lightspeed' && Math.abs(this.vx) > 3 && this.t % 2 === 0) {          // 光：動くと光の尾を引く
           for (let i = 0; i < 2; i++) particles.push({ x: this.x - sign(this.vx) * rand(10, 40) - 20, y: this.y - rand(15, 150), vx: 0, vy: 0, g: 0, life: 9, color: 'rgba(255,236,140,0.85)', r: 2, streak: true });
@@ -632,7 +632,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       if (want && !MOVES[want]) want = null;
       if (want && !this.atk && !this.guarding) {
         if (this.fx === 'cat' && Math.random() < 0.25) {          // 猫：気まぐれでサボる
-          this.nap = 35; popText(this.x, this.y - 165, 'ニャー', '#a66', 24);
+          this.nap = 35; popText(this.x, this.y - 165, 'ニャー', '#a66', 24); sfx('meow');
           this.st.naps++;
         } else {
           const w = this.weapon;
@@ -685,6 +685,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         if (this.twister) this.vx = 0;                           // 竜巻の中は真上に上がって真下に落ちる
         this.vy += GRAV; this.y += this.vy; this.x += this.vx;
         if (this.y >= GROUND) {
+          if (!this.onGround && this.vy > 10 && !this.twister && this.hp > 0) sfx('land');   // 大きいジャンプの着地だけ（跳ね続ける字は鳴らさない）
           this.y = GROUND; this.vy = 0; this.onGround = true;
           if (this.twister) {                                    // 地面にたたきつけられる
             this.twister = 0; this.hitstun = 0;
@@ -693,7 +694,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
             shake = Math.max(shake, 14);
             spark(this.x, GROUND - 6, '#c9a36b', 16, 6);
             popText(this.x, this.y - 130, 'ドサッ', '#555', 30);
-            sfx('hit', 10, 1);
+            sfx('hit', 10, 1); sfx('down');
           }
         } else this.onGround = false;
       }
@@ -746,7 +747,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   // ---------- 飛び道具（弓・竜・砲）----------
   function shoot(f) {
     const w = f.weapon, g = f.weaponGeom(), dir = f.facing;
-    sfx(w.effect === 'cannon' ? 'boom' : 'shoot');
+    sfx({ cannon: 'cannon', arrow: 'bow', shuriken: 'shuriken', boomerang: 'boomerang', breath: 'fire', breath3: 'fire_big', love: 'kira' }[w.effect] || 'shoot');
     if (w.effect === 'arrow') {
       projectiles.push({ owner: f, kind: 'arrow', x: g.cx, y: f.y - 100, vx: dir * 13, vy: 0, grav: 0, r: 10, dmg: w.power, life: 120 });
       popText(f.x, f.y - 165, 'ヒュン', '#555', 20);
@@ -891,7 +892,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       if (f.hp <= 0) return;
       const d = o.x >= f.x ? 1 : -1;
       stinks.push({ x: f.x + d * 20, y: f.y - 60, vx: d * 6, owner: f, life: 170, hit: false });
-      popText(f.x + d * 30, f.y - 80, L('プゥ〜', 'PFFT~'), '#8a8a3a', 28); sfx('swing', 20);
+      popText(f.x + d * 30, f.y - 80, L('プゥ〜', 'PFFT~'), '#8a8a3a', 28); sfx('doh');
       for (let i = 0; i < 10; i++) spark(f.x + d * 20, f.y - 55, '#9aa04a', 1, 2, { vx: d * rand(1, 4), g: -0.03 });
     });
   }
@@ -926,7 +927,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   // 象：大ジャンプから着地。真下にいる相手を踏みつぶす
   function landStomp(f, o) {
     f.stompT = 0;
-    shake = Math.max(shake, 18); sfx('boom');
+    shake = Math.max(shake, 18); sfx('quake');
     spark(f.x, GROUND - 6, '#c9a36b', 24, 7); cracks.push({ x: f.x, life: 90, seed: Math.random() * 1000 });
     popText(f.x, f.y - 190, L('ドスーン!!', 'KA-THOOM!!'), '#6b4a2b', 36);
     if (Math.abs(o.x - f.x) < 75 && !o.untouchable() && o.hp > 0 && o.fx !== 'fly') {
@@ -974,8 +975,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       case 'stomp':                                   // 象：ときどき大ジャンプして、相手の真上から踏みつぶす
         if (every(150) && free && f.onGround && ok() && dist > 60 && dist < 420) {
-          f.vy = -20; f.onGround = false; f.y -= 1; f.stompT = 70; f.stompX = o.x;
-          popText(f.x, f.y - 180, L('パオーン!', 'PAOOO!'), '#6b4a2b', 30); sfx('swing', 90);
+          f.vy = -20; f.onGround = false; f.y -= 1; f.stompT = 70; f.stompX = o.x; sfx('jump');
+          popText(f.x, f.y - 180, L('パオーン!', 'PAOOO!'), '#6b4a2b', 30); sfx('elephant');
         }
         break;
       case 'iai':                                     // 侍：離れていると、ときどき一瞬で踏み込んで斬る
@@ -985,7 +986,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
           f.x = Math.max(40, Math.min(W - 40, o.x - d * f.reach() * 0.75)); f.facing = d;
           for (let j = 0; j < 16; j++) particles.push({ x: from + (f.x - from) * Math.random(), y: f.y - rand(10, 150), vx: 0, vy: 0, g: 0, life: 14, color: 'rgba(255,255,255,0.85)', r: 2, streak: true });
           spark(f.x, f.y - 4, '#c9a36b', 12, 4);
-          popText(f.x, f.y - 185, L('踏み込み!', 'DASH-IN!'), '#c00', 26);
+          popText(f.x, f.y - 185, L('踏み込み!', 'DASH-IN!'), '#c00', 26); sfx('dash');
           f.atk = makeAttack(f, 'weak'); f.atk.su = 2; f.st.procs++;
         }
         break;
@@ -1006,12 +1007,12 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         if (every(150) && free && dist > 110 && ok() && !projectiles.some((p) => p.owner === f && p.kind === 'bouncer')) throwBall(f);
         break;
       case 'rush':                                    // 牛：突進
-        if (every(160) && free && f.onGround && dist > 110) { f.rushT = 40; popText(f.x, f.y - 170, 'モー!', '#6b4a2b', 30); }
+        if (every(160) && free && f.onGround && dist > 110) { f.rushT = 40; popText(f.x, f.y - 170, 'モー!', '#6b4a2b', 30); sfx('moo'); }
         break;
       case 'god':                                     // 神：離れていても、相手の頭上に天罰を落とす
         if (every(110) && dist > 170 && ok() && !f.busy()) {
           smites.push({ x: o.x, t: 0, by: f, tgt: o });
-          popText(f.x, f.y - 215, L('天罰!', 'JUDGMENT!'), '#c90', 28); sfx('gauge');
+          popText(f.x, f.y - 215, L('天罰!', 'JUDGMENT!'), '#c90', 28); sfx('holy');
         }
         break;
       case 'quakeT':                                  // 震：地震で地面にいる相手が転ぶ
@@ -1032,20 +1033,20 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         if (every(210) && free && f.onGround) { f.vy = -20; f.onGround = false; popText(f.x, f.y - 170, 'バサッ', '#555', 24); }
         break;
       case 'vanish':                                  // 消：透明になる
-        if (every(260)) { f.invis = 55; popText(f.x, f.y - 170, 'スッ…', '#999', 24); }
+        if (every(260)) { f.invis = 55; popText(f.x, f.y - 170, 'スッ…', '#999', 24); sfx('warp'); }
         break;
       case 'snooze':                                  // 寝：寝て回復
         if (every(330) && free) { f.nap = 90; f.snoozing = true; popText(f.x, f.y - 170, 'Zzz…', '#557', 28); }
         if (f.snoozing && f.t % 25 === 0) spark(f.x + 20, f.y - 150, '#557', 1, 0.5, { vy: -1, g: -0.02, ch: 'Z' });
         break;
       case 'howl':                                    // 狼：HPが半分を切ったら遠吠え
-        if (!f.howled && f.hp < 50 && f.hp > 0) { f.howled = true; popText(f.x, f.y - 175, 'アオーン!', '#555', 32); sfx('vs'); }
+        if (!f.howled && f.hp < 50 && f.hp > 0) { f.howled = true; popText(f.x, f.y - 175, 'アオーン!', '#555', 32); sfx('howl'); }
         break;
       case 'oshi':                                    // 推：うちわが飛んできて強くなる
         if (every(300) && f.oshi < 1.6) {
           f.oshi = Math.min(1.6, f.oshi + 0.15);
           spark(f.x, f.y - 160, '#ff5b9a', 6, 3, { ch: '♡' });
-          popText(f.x, f.y - 180, '推せる!!', '#ff3d8a', 26);
+          popText(f.x, f.y - 180, '推せる!!', '#ff3d8a', 26); sfx('kira');
         }
         break;
       case 'swamp':                                   // 沼：相手の足元に沼を作る
@@ -1071,7 +1072,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         if (every(170) && free && f.onGround && dist > 150 && ok()) kickGlyph(f);
         break;
       case 'ghost':                                   // 霊：ときどき体が透けて、攻撃をすり抜ける
-        if (every(320)) { f.invis = 50; popText(f.x, f.y - 175, L('ヒュ〜ドロドロ', 'OooOOooo'), '#7a8aa8', 22); }
+        if (every(320)) { f.invis = 50; popText(f.x, f.y - 175, L('ヒュ〜ドロドロ', 'OooOOooo'), '#7a8aa8', 22); sfx('ghost'); }
         break;
       case 'sneak':                                   // 悪：ときどき相手の背後にワープして殴る
         if (every(230) && free && f.onGround && ok() && dist < 380) {
@@ -1185,7 +1186,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       def.damage(n, att.weapon.ch);
       spark(def.x, def.y - 90, color, 6, 4);
       popText(def.x + rand(-20, 20), def.y - 145, text, color, 24);
-      sfx('hit', n, att.weapon.size);
+      sfx(/^ガブ/.test(text) ? 'chomp' : 'hit', n, att.weapon.size);
     });
   }
 
@@ -1286,7 +1287,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     }
     if (def.fx === 'mirror' && !a.proj && Math.random() < 0.1) {
       att.damage(base * mul * 0.5, def.weapon.ch); att.hitstun = 12; att.vx = -att.facing * 6;
-      addFx('crack', hx, hy, { life: 30, seed: Math.random() * 6 }); spark(hx, hy, '#bfeaff', 14, 6); popText(def.x, def.y - 160, 'キラン（反射）', '#3aa0c0', 26); sfx('guard');
+      addFx('crack', hx, hy, { life: 30, seed: Math.random() * 6 }); spark(hx, hy, '#bfeaff', 14, 6); popText(def.x, def.y - 160, 'キラン（反射）', '#3aa0c0', 26); sfx('glass');
       return;
     }
     const kbMul = a.kb != null ? a.kb : a.type === 'strong' ? 1.5 : 1;
@@ -1390,13 +1391,13 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         popText(hx, hy - 50, 'ドカーン!!', '#e30', 48);
         break;
       case 'bite':
-        att.later(12, () => { def.damage(w.power * 0.4, w.ch); popText(def.x, def.y - 150, 'ガブッ', '#8a5a2b', 30); });
-        popText(att.x, att.y - 160, 'ワン!', '#8a5a2b', 34);
+        att.later(12, () => { def.damage(w.power * 0.4, w.ch); popText(def.x, def.y - 150, 'ガブッ', '#8a5a2b', 30); sfx('chomp'); });
+        popText(att.x, att.y - 160, 'ワン!', '#8a5a2b', 34); sfx('bark');
         break;
       case 'god': popText(def.x, def.y - 170, '天罰', '#c90', 40); spark(hx, hy, '#fff6a0', 30, 9); break;
 
       // ---- 追加の27字 ----
-      case 'poison': def.poison = 420; popText(def.x, top, 'ジワジワ…', '#9b4dca', 28); break;
+      case 'poison': def.poison = 420; popText(def.x, top, 'ジワジワ…', '#9b4dca', 28); sfx('poison'); break;
       case 'sleep':
         if (Math.random() < 0.35) { def.sleep = 180; def.hitstun = 0; popText(def.x, top, 'Zzz', '#557', 34); }
         break;
@@ -1410,8 +1411,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'double': popText(att.x, att.y - 170, '×' + att.stack.toFixed(1), '#c60', 26 + att.stack * 10); break;
       case 'pierce': popText(hx, hy - 50, 'ゴン', '#555', 30); break;
       case 'crit': if (crit) { popText(hx, hy - 55, 'ズバッ!', '#c00', 40); hitstop += 4; } break;
-      case 'wind': popText(def.x, top, 'ビュオー', '#5a8', 30); def.vx = att.facing * 22; break;
-      case 'arrow': popText(def.x, top, 'グサッ', '#555', 26); break;
+      case 'wind': popText(def.x, top, 'ビュオー', '#5a8', 30); def.vx = att.facing * 22; sfx('wind'); break;
+      case 'arrow': popText(def.x, top, 'グサッ', '#555', 26); sfx('arrowhit'); break;
       case "breath": def.burn = Math.max(def.burn, 25); def.burnBy = w.ch; break;
       case 'cannon': spark(hx, hy, '#555', 30, 9); shake = Math.max(shake, 18); break;
       case 'cat':
@@ -1436,7 +1437,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'stretch': popText(hx, hy - 40, 'ビヨーン', '#c60', 28); break;
       case 'chain':                                  // 鎖：巻きついて動きを止め、ほどけるときに手元へ引き寄せる
         def.bound = 30; def.boundKind = 'chain'; def.boundBy = att; def.hitstun = 0;
-        popText(def.x, top, 'ジャラジャラ', '#666', 28); sfx('clang');
+        popText(def.x, top, 'ジャラジャラ', '#666', 28); sfx('squeeze');
         att.later(30, () => { if (def.hp > 0 && !def.untouchable()) { def.vx = sign(att.x - def.x) * 16; popText(def.x, def.y - 150, 'グイッ', '#555', 26); } });
         break;
       case 'gun': popText(def.x, top, 'バン', '#333', 22); break;
@@ -1454,12 +1455,13 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'sand': def.blind = 45; spark(def.x, def.y - 120, '#c9a36b', 12, 3); popText(def.x, top, 'ザッ', '#a07a3a', 28); break;
       case 'wave': def.vx = att.facing * 16; popText(def.x, top, 'ザブーン', '#2a6fb0', 28); break;
       case 'flower': if (Math.random() < 0.5) break; def.charm = 70; def.flower = 70; popText(def.x, top, 'ぽわ〜ん', '#ff7eb6', 28); break;
-      case 'coil': def.bound = 60; def.boundKind = 'coil'; def.hitstun = 0; popText(def.x, top, 'ニョロ', '#3a8a3a', 28); break;
+      case 'coil': def.bound = 60; def.boundKind = 'coil'; def.hitstun = 0; popText(def.x, top, 'ニョロ', '#3a8a3a', 28); sfx('squeeze'); break;
       case 'net': def.bound = 50; def.boundKind = 'net'; def.hitstun = 0; popText(def.x, top, 'バサッ', '#666', 28); break;
       case 'thread': def.bound = 45; def.boundKind = 'thread'; def.hitstun = 0; popText(def.x, top, 'ぐるぐる', '#999', 28); break;
       case 'sting':
         if (++def.stings % 2 === 0) { def.damage(w.power * 1.6, w.ch); popText(def.x, top, 'ブスッ!!', '#c00', 38); hitstop += 4; }
         else popText(def.x, top, 'チクッ', '#c80', 24);
+        sfx('hornet');
         break;
       case 'bugs': def.poison = Math.max(def.poison, 300); def.bugs = 300; popText(def.x, top, 'ワサワサ', '#333', 26); break;
       case 'stomp': def.squash = 40; if (a.name !== 'stomp') popText(def.x, top, 'ぺちゃんこ', '#6b4a2b', 30); break;
@@ -1477,8 +1479,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         att.splits = Math.min(4, att.splits + 1);
         followUp(att, def, 5, 0.25 * att.splits, L(`パカッ×${att.splits + 1}`, 'SPLIT x{0}', [att.splits + 1]), '#c60');
         break;
-      case 'bell': def.stunned = Math.max(def.stunned, 30); def.hitstun = 0; popText(def.x, top, 'ゴーン', '#b08a2a', 34); sfx('clang'); break;
-      case 'curse': def.curse = 420; def.curseBy = att; popText(def.x, top, 'うらめしや〜', '#5b2a86', 26); break;
+      case 'bell': def.stunned = Math.max(def.stunned, 30); def.hitstun = 0; popText(def.x, top, 'ゴーン', '#b08a2a', 34); sfx('gong'); break;
+      case 'curse': def.curse = 420; def.curseBy = att; popText(def.x, top, 'うらめしや〜', '#5b2a86', 26); sfx('horror'); break;
       case 'doom':
         if (Math.random() < 0.03) {
           def.damage(def.hp, w.ch); popText(W / 2, GROUND * 0.35, '滅', '#000', 120); shake = 30; hitstop += 10; m.mono = 45;
@@ -1493,7 +1495,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'swoon':
         if (Math.random() < 0.3) { def.swoon = 60; def.hitstun = 0; popText(def.x, top, '尊い…', '#ff5b9a', 30); }
         break;
-      case 'gloom': if (Math.random() < 0.5) break; def.gloom = Math.min(4, def.gloom + 1); sighOut(def); break;
+      case 'gloom': if (Math.random() < 0.5) break; def.gloom = Math.min(4, def.gloom + 1); sighOut(def); if (!(def.sadAt > def.t)) { sfx('sad'); def.sadAt = def.t + 180; } break;
       case 'boomerang': popText(def.x, top, 'スパッ', '#c0392b', 24); break;
       case 'love': def.charm = Math.max(def.charm, 20); popText(def.x, top, 'ドキッ', '#ff3d8a', 26); break;
       case 'breath3': def.burn = Math.max(def.burn, 30); def.burnBy = w.ch; break;
@@ -1503,7 +1505,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'pump':
         if (att.stack > 1.05 && Math.random() < 0.5) popText(att.x, att.y - 180, L(['キレてる!', 'ナイスバルク!', 'プロテイン飲んだ?', '肩メロン!'], ['SHREDDED!', 'NICE BULK!', 'PROTEIN TIME!', 'BOULDER SHOULDERS!'])[Math.floor(Math.random() * 4)], '#c0392b', 20 + att.stack * 6);
         break;
-      case 'rockthrow': if (a.proj === 'rock') { popText(def.x, top, L('ゴツン!', 'BONK!'), '#6b5a4a', 30); spark(hx, hy, '#8a7a6a', 12, 5); } break;
+      case 'rockthrow': if (a.proj === 'rock') { popText(def.x, top, L('ゴツン!', 'BONK!'), '#6b5a4a', 30); spark(hx, hy, '#8a7a6a', 12, 5); sfx('rock'); } break;
       case 'sushi': if (a.proj === 'sushi') popText(def.x, top, L('うまっ!?', 'YUM!?'), '#c0392b', 24); break;
       case 'tax': def.tax = Math.max(def.tax, 300); popText(def.x, top, L('課税', 'TAXED'), '#2a8a4a', 28); break;
       case 'otsu':
@@ -1682,11 +1684,11 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     const theme = sup.theme.split(':')[0], sym = sup.theme.split(':')[1];
     switch (theme) {
       case 'fire':
-        addFx('flamepillar', ox, GROUND, { life: 70, blue: w.ch === '焔' }); sfx('fire');
+        addFx('flamepillar', ox, GROUND, { life: 70, blue: w.ch === '焔' }); sfx('fire_big');
         sl(10, () => { finish(1, 10); T.burn = Math.max(o.burn, 300); T.burnBy = w.ch; });
         break;
       case 'ice':
-        sfx('ice'); addFx('shards', ox, oy - 90, { life: 30, n: 18, size: 2 });
+        sfx('freeze'); addFx('shards', ox, oy - 90, { life: 30, n: 18, size: 2 });
         sl(8, () => { finish(1, 2); T.frozen = Math.max(o.frozen, 110); landed && addFx('iceblock', ox, oy, { life: 110, ref: o }); });
         break;
       case 'thunder':
@@ -1694,7 +1696,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(18, () => { finish(1, 6); T.stunned = Math.max(o.stunned, 70); });
         break;
       case 'wind':
-        addFx('swirl', ox, oy - 80, { life: 50, big: true });
+        addFx('swirl', ox, oy - 80, { life: 50, big: true }); sfx('wind');
         sl(8, () => {
           finish(0.9, 0);
           if (landed && o.fx !== 'fly' && o.hp > 0) { T.twister = 1; T.twistCd = 150; T.vx = 0; T.vy = -26; T.onGround = false; o.y -= 1; T.hitstun = 90; addFx('tornado', o.x, GROUND, { ref: o, life: 80 }); }
@@ -1705,7 +1707,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(12, () => { finish(1, 26); T.slip = Math.max(o.slip, 200); });
         break;
       case 'explode':
-        sl(10, () => { addFx('explosion', ox, oy - 80, { life: 50, r: 190 }); finish(1.15, 18); sfx('boom'); });
+        sl(10, () => { addFx('explosion', ox, oy - 80, { life: 50, r: 190 }); finish(1.15, 18); sfx('boom_big'); });
         break;
       case 'slash':
         for (let i = 0; i < 4; i++) sl(i * 5, () => { addFx('crescent', ox, oy - 90, { life: 14, dir: i % 2 ? -1 : 1, size: 1.4, rot: rand(-0.6, 0.6) }); sfx('slash'); hit(0.15, 3); });
@@ -1732,16 +1734,16 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(14, () => { addFx('eyes', ox, oy - 120, { life: 40 }); finish(1, 10); });
         break;
       case 'holy':
-        addFx('pillar', ox, oy, { color: '255,235,140', life: 50, wide: 2.2 }); m.flash = 20;
+        addFx('pillar', ox, oy, { color: '255,235,140', life: 50, wide: 2.2 }); m.flash = 20; sfx('holy');
         sl(10, () => finish(1, 8));
         break;
       case 'earth':
         cracks.push({ x: ox, life: 120, seed: Math.random() * 1000 }); cracks.push({ x: ox + 80, life: 120, seed: Math.random() * 1000 });
-        addFx('spikes', ox, GROUND, { life: 40 }); sfx('boom');
+        addFx('spikes', ox, GROUND, { life: 40 }); sfx('quake');
         sl(8, () => { finish(1, 4); if (o.fx !== 'fly') { T.down = 70; T.downMax = 70; T.vy = -12; } });
         break;
       case 'poison':
-        addFx('cloud', ox, oy - 70, { life: 90, color: w.ch === '屁' ? '154,160,74' : '155,77,202' });
+        addFx('cloud', ox, oy - 70, { life: 90, color: w.ch === '屁' ? '154,160,74' : '155,77,202' }); sfx('poison');
         sl(14, () => { finish(0.8, 4); T.poison = Math.max(o.poison, 600); T.stunned = Math.max(o.stunned, 40); });
         break;
       case 'heavy':
@@ -1785,7 +1787,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         addFx('vignette', ox, oy - 90, { life: 70, color: '70,0,0' }); sfx('zap');
         addFx('bigdrop', ox, oy, { life: 46, w });
         sl(14, () => {
-          addFx('explosion', ox, oy - 80, { life: 50, r: 230 }); sfx('boom');
+          addFx('explosion', ox, oy - 80, { life: 50, r: 230 }); sfx('boom_big');
           popText(ox, oy - 280, doomLine(), '#7a0000', 40);
           finish(1.1, 6); addFx('ring', ox, oy - 60, { color: '#c0392b', life: 22, big: true }); addFx('ring', ox, oy - 60, { color: '#000000', life: 30, big: true });
           cracks.push({ x: ox - 60, life: 120, seed: Math.random() * 1000 }); cracks.push({ x: ox + 60, life: 120, seed: Math.random() * 1000 });
@@ -1818,8 +1820,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         });
         break;
       case 'arrows':                                         // 弓：いつも撃っている矢が、空から雨のように降り注ぐ
-        for (let i = 0; i < 26; i++) sl(i * 0.9, () => { addFx('arrowfall', ox + rand(-120, 120), GROUND - rand(4, 26), { life: 46, tilt: -f.facing * rand(0.2, 0.45) }); if (i % 3 === 0) sfx('shoot'); });
-        for (let i = 0; i < 7; i++) sl(7 + i * 3, () => { if (i % 2 === 0) sfx('hit', 6, w.size); hit(0.08, 0.5); });
+        for (let i = 0; i < 26; i++) sl(i * 0.9, () => { addFx('arrowfall', ox + rand(-120, 120), GROUND - rand(4, 26), { life: 46, tilt: -f.facing * rand(0.2, 0.45) }); if (i % 3 === 0) sfx('bow'); });
+        for (let i = 0; i < 7; i++) sl(7 + i * 3, () => { if (i % 2 === 0) sfx('arrowhit'); hit(0.08, 0.5); });
         sl(28, () => finish(0.8, 8));
         break;
       case 'money':                                          // 金：札束が舞い上がり、札束で何度もはたく
@@ -1845,7 +1847,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       case 'mirror':                                         // 鏡：まわりに鏡が並び、光が反射して集まる
         addFx('mirrors', ox, oy - 100, { life: 70 }); sfx('ice');
-        for (let i = 0; i < 3; i++) sl(8 + i * 3, () => { sfx('guard'); hit(0.12, 0); });
+        for (let i = 0; i < 3; i++) sl(8 + i * 3, () => { sfx('glass'); hit(0.12, 0); });
         sl(18, () => { m.flash = Math.max(m.flash, 16); finish(0.9, 10); T.blind = Math.max(o.blind || 0, 200); });
         break;
       case 'bell':                                           // 鐘：巨大な鐘をかぶせて、ゴーンと鳴らす
@@ -1862,18 +1864,18 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(31, () => finish(0.7, 18));
         break;
       case 'stampede':                                       // 牛・象・馬：字の群れが地響きを立てて駆け抜ける
-        addFx('stampede', ox, GROUND, { life: 60, dir: f.facing, w }); sfx('boom');
+        addFx('stampede', ox, GROUND, { life: 60, dir: f.facing, w }); sfx('moo'); sfx('quake');
         for (let i = 0; i < 3; i++) sl(10 + i * 3, () => { shake = Math.max(shake, 10); hit(0.12, 3); });
         sl(19, () => { finish(0.8, 16); if (o.fx !== 'fly') { T.down = 60; T.downMax = 60; } });
         break;
       case 'manji':                                          // 卍：たくさんの卍が飛んでいって次々に当たり、最後に巨大な卍
-        for (let i = 0; i < 14; i++) sl(i * 2, () => addFx('manji', f.x, f.y - rand(60, 200), { life: 16, tx: ox + rand(-30, 30), ty: oy - rand(50, 150), arc: rand(-90, 90), w, size: 40 + 10 * Math.floor(rand(0, 4)) }));
+        for (let i = 0; i < 14; i++) sl(i * 2, () => { addFx('manji', f.x, f.y - rand(60, 200), { life: 16, tx: ox + rand(-30, 30), ty: oy - rand(50, 150), arc: rand(-90, 90), w, size: 40 + 10 * Math.floor(rand(0, 4)) }); if (i % 4 === 0) sfx('boomerang'); });
         for (let i = 0; i < 14; i++) sl(i * 2 + 10, () => { hit(0.05, 1); sfx('slash'); });
-        sl(34, () => addFx('manji', f.x, f.y - 120, { life: 18, tx: ox, ty: oy - 100, arc: -60, w, size: 220, spin: 0.8 }));
+        sl(34, () => { addFx('manji', f.x, f.y - 120, { life: 18, tx: ox, ty: oy - 100, arc: -60, w, size: 220, spin: 0.8 }); sfx('boomerang'); });
         sl(45, () => finish(0.6, 18));
         break;
       case 'divine':                                         // 神：天が開き、光の柱が降り注ぎ、最後に巨大な『神』が降臨して押しつぶす
-        addFx('godrays', ox, oy, { life: 75 }); m.flash = Math.max(m.flash, 10); sfx('gauge');
+        addFx('godrays', ox, oy, { life: 75 }); m.flash = Math.max(m.flash, 10); sfx('holy');
         for (let i = 0; i < 6; i++) sl(5 + i * 3, () => { addFx('pillar', ox + rand(-110, 110), GROUND, { color: '255,240,170', life: 24, wide: 1.1 }); sfx('zap'); shake = Math.max(shake, 8); hit(0.07, 0); });
         sl(24, () => addFx('bigdrop', ox, oy, { life: 50, w, divine: true }));
         sl(33, () => {
@@ -1886,14 +1888,14 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'chainbind':                                      // 鎖：鎖でぐるぐる巻きにして、締め付けて大ダメージ
         addFx('chainwrap', ox, oy, { life: 78, ref: landed ? o : null });
         if (landed) { T.vx = 0; T.bound = Math.max(o.bound || 0, 80); T.boundKind = 'superchain'; T.boundBy = f; }
-        sfx('guard');
-        for (let i = 0; i < 4; i++) sl(14 + i * 6, () => { shake = Math.max(shake, 6 + i * 4); popText(ox + rand(-30, 30), oy - 180 - i * 8, i < 3 ? L('ギリッ', 'CREAK') : L('ギリギリッ', 'CRRREAK'), '#444', 24 + i * 4); sfx('guard'); hit(0.08, 0); });
+        sfx('squeeze2');
+        for (let i = 0; i < 4; i++) sl(14 + i * 6, () => { shake = Math.max(shake, 6 + i * 4); popText(ox + rand(-30, 30), oy - 180 - i * 8, i < 3 ? L('ギリッ', 'CREAK') : L('ギリギリッ', 'CRRREAK'), '#444', 24 + i * 4); hit(0.08, 0); });
         sl(42, () => { finish(1.3, 0); popText(ox, oy - 220, L('ギュウウッ!!', 'SQUEEEZE!!'), '#222', 40); });
         break;
       case 'heartdrop':                                      // 愛：巨大なハート（重い愛）が空から落ちてきて押しつぶす
-        addFx('bigheart', ox, oy, { life: 52 });
+        addFx('bigheart', ox, oy, { life: 52 }); sfx('kirakira');
         sl(14, () => {
-          finish(1.1, 4); if (o.fx !== 'fly') { T.squash = 50; T.down = 50; T.downMax = 50; }
+          sfx('boom'); finish(1.1, 4); if (o.fx !== 'fly') { T.squash = 50; T.down = 50; T.downMax = 50; }
           cracks.push({ x: ox, life: 90, seed: Math.random() * 1000 });
           for (let i = 0; i < 24; i++) particles.push({ x: ox + rand(-60, 60), y: GROUND - rand(10, 60), vx: rand(-7, 7), vy: rand(-11, -4), g: 0.35, life: 50, color: ['#ff3d7f', '#ff8fb8'][i % 2], r: 3, ch: '♥' });
         });
@@ -1939,8 +1941,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'bigcannon': {                                    // 砲：巨大な大砲が1門せり上がり、特大の砲弾をドーン
         const d = ox >= f.x ? 1 : -1, cx = f.x - d * 50;
         addFx('cannon', cx, GROUND, { life: 70, d, back: true }); sfx('clang');
-        sl(14, () => { addFx('cannonball', cx + d * 230, GROUND - 175, { life: 9, tx: ox, ty: oy - 90 }); addFx('muzzle', cx + d * 220, GROUND - 172, { life: 6, d }); shake = Math.max(shake, 22); sfx('boom'); popText(cx, GROUND - 330, L('ドーン!!', 'BOOM!!'), '#333', 50); });
-        sl(20, () => { addFx('explosion', ox, oy - 90, { life: 50, r: 240 }); sfx('boom'); finish(1.2, 24); });
+        sl(14, () => { addFx('cannonball', cx + d * 230, GROUND - 175, { life: 9, tx: ox, ty: oy - 90 }); addFx('muzzle', cx + d * 220, GROUND - 172, { life: 6, d }); shake = Math.max(shake, 22); sfx('cannon'); popText(cx, GROUND - 330, L('ドーン!!', 'BOOM!!'), '#333', 50); });
+        sl(20, () => { addFx('explosion', ox, oy - 90, { life: 50, r: 240 }); sfx('boom_big'); finish(1.2, 24); });
         break;
       }
       case 'bigmouth': {                                     // 叫：巨大な口が現れて叫び、音の波紋で画面が揺れて相手が吹っ飛ぶ
@@ -2010,7 +2012,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       case 'idolstage':                                      // 推：ペンライトを持った観客が並んで応援し、うちわとハートが飛んでくる
         addFx('crowd', ox, GROUND, { life: 96 });
-        popText(ox, oy - 250, L('キャーーッ!!', 'KYAAAH!!'), '#ff3d8a', 40); sfx('proc');
+        popText(ox, oy - 250, L('キャーーッ!!', 'KYAAAH!!'), '#ff3d8a', 40); sfx('scream');
         for (let i = 0; i < 12; i++) sl(4 + i * 1.6, () => addFx('uchiwa', ox + rand(-320, 320), GROUND + 30, { life: 14, tx: ox + rand(-30, 30), ty: oy - rand(60, 150), heart: i % 2 }));
         for (let i = 0; i < 8; i++) sl(10 + i * 2, () => hit(0.05, 0.3));
         sl(30, () => { finish(0.9, 6); T.swoon = Math.max(o.swoon || 0, 60); });
@@ -2018,7 +2020,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'loveletter':                                     // 恋：巨大なラブレターが届き、開くとハートが爆発
         addFx('letter', ox, oy - 130, { life: 44, x0: f.x, y0: f.y - 150 });
         sl(15, () => {
-          sfx('proc'); addFx('explosion', ox, oy - 120, { life: 30, r: 160 });
+          sfx('kirakira'); addFx('explosion', ox, oy - 120, { life: 30, r: 160 });
           for (let i = 0; i < 40; i++) particles.push({ x: ox, y: oy - 130, vx: rand(-10, 10), vy: rand(-12, 4), g: 0.25, life: 60, color: ['#ff3d7f', '#ff8fb8', '#ff5b9a'][i % 3], r: 4, ch: '♥' });
           popText(ox, oy - 270, L('好きです!!', 'I LOVE YOU!!'), '#ff3d8a', 46);
         });
@@ -2043,7 +2045,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       case 'derby': {                                        // 馬：競馬のように馬群が駆け抜け、実況の文字が出る
         const d = ox >= f.x ? 1 : -1;
-        addFx('horses', ox, GROUND, { life: 64, d }); sfx('boom');
+        addFx('horses', ox, GROUND, { life: 64, d }); sfx('gallop'); sfx('neigh');
         L(['さあ最後の直線!', '外から一気に来た!', '差した差した!!', 'ゴーーール!!'], ['FINAL STRETCH!', 'HERE COMES THE OUTSIDE!', "NECK AND NECK!!", 'AND IT WINS!!'])
           .forEach((t, i) => sl(i * 6, () => popText(ox, oy - 230 - i * 22, t, '#1a4a9a', 30 + i * 4)));
         for (let i = 0; i < 6; i++) sl(9 + i * 2, () => { shake = Math.max(shake, 8); hit(0.06, 3); });
@@ -2053,7 +2055,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'elephant': {                                     // 象：巨大な象が鼻から水を噴き、最後に巨体で踏みつぶす
         const d = ox >= f.x ? 1 : -1, ex = Math.max(120, Math.min(W - 120, f.x - d * 60));
         addFx('elephant', ex, GROUND, { life: 32, d, back: true });
-        sl(6, () => { addFx('spray', ex + d * 190, GROUND - 120, { life: 18, tx: ox, ty: oy - 100 }); sfx('water'); popText(ex, GROUND - 330, L('パオーン!!', 'PAOOOON!!'), '#6b4a2b', 40); });
+        sl(6, () => { addFx('spray', ex + d * 190, GROUND - 120, { life: 18, tx: ox, ty: oy - 100 }); sfx('water'); sfx('elephant'); popText(ex, GROUND - 330, L('パオーン!!', 'PAOOOON!!'), '#6b4a2b', 40); });
         for (let i = 0; i < 5; i++) sl(8 + i * 2, () => { hit(0.06, 3); T.slip = Math.max(o.slip || 0, 60); });
         sl(19.5, () => addFx('elephantjump', ex, GROUND, { life: 34, d, tx: ox }));
         sl(29, () => { finish(1.1, 4); if (o.fx !== 'fly') { T.squash = 60; T.down = 60; T.downMax = 60; } shake = Math.max(shake, 26); sfx('boom'); cracks.push({ x: ox, life: 120, seed: Math.random() * 1000 }); });
@@ -2075,7 +2077,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(30, () => { finish(0.8, 6); T.poison = Math.max(o.poison || 0, 400); T.bugs = 400; });
         break;
       case 'bigtornado':                                     // 嵐：巨大な竜巻が画面を横切り、相手を巻き上げる
-        addFx('twister', f.x, GROUND, { life: 70, d: ox >= f.x ? 1 : -1, tx: ox }); sfx('vs');
+        addFx('twister', f.x, GROUND, { life: 70, d: ox >= f.x ? 1 : -1, tx: ox }); sfx('wind');
         sl(10, () => { if (landed && o.fx !== 'fly' && o.hp > 0) { T.twister = 1; T.twistCd = 150; T.vx = 0; T.vy = -28; T.onGround = false; o.y -= 1; T.hitstun = 90; } });
         for (let i = 0; i < 5; i++) sl(10 + i * 2.5, () => hit(0.06, 0));
         sl(26, () => finish(0.9, 0));
@@ -2113,14 +2115,14 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'dragonroar': {                                   // 竜：背後に巨大な竜の影が現れて咆哮し、炎のブレスで焼き払う
         const d = ox >= f.x ? 1 : -1, mx = f.x - d * 40, my = f.y - 300;
         addFx('dragonshade', f.x - d * 120, GROUND, { life: 80, d, back: true });
-        sl(8, () => { popText(f.x, f.y - 330, L('グオオオオ!!', 'ROOOAAAR!!'), '#8a1c14', 44); addFx('rings', mx + d * 120, my + 40, { life: 30 }); shake = Math.max(shake, 20); sfx('boom'); });
-        sl(14, () => { addFx('breath', mx + d * 150, my + 50, { life: 30, tx: ox, ty: oy - 80 }); sfx('fire'); });
+        sl(8, () => { popText(f.x, f.y - 330, L('グオオオオ!!', 'ROOOAAAR!!'), '#8a1c14', 44); addFx('rings', mx + d * 120, my + 40, { life: 30 }); shake = Math.max(shake, 20); sfx('dragon'); });
+        sl(14, () => { addFx('breath', mx + d * 150, my + 50, { life: 30, tx: ox, ty: oy - 80 }); sfx('breath'); });
         for (let i = 0; i < 5; i++) sl(16 + i * 2, () => hit(0.08, 1));
         sl(28, () => { finish(0.9, 14); T.burn = Math.max(o.burn || 0, 240); T.burnBy = w.ch; });
         break;
       }
       case 'risingdragon':                                   // 龍：足元から炎の龍が昇り、相手を巻き込んで空へ昇る
-        addFx('firedragon', ox, GROUND, { life: 60 }); sfx('fire');
+        addFx('firedragon', ox, GROUND, { life: 60 }); sfx('fire_big');
         sl(4, () => { if (landed && o.fx !== 'fly') { T.vy = -22; T.onGround = false; o.y -= 1; T.hitstun = 60; } });
         for (let i = 0; i < 5; i++) sl(4 + i * 2.5, () => hit(0.07, 0));
         sl(20, () => { addFx('explosion', ox, oy - 260, { life: 40, r: 150 }); finish(0.9, 4); T.burn = Math.max(o.burn || 0, 240); T.burnBy = w.ch; popText(ox, oy - 320, L('昇龍!!', 'RISING DRAGON!!'), '#c0392b', 44); });
@@ -2130,9 +2132,9 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         addFx('dim', 0, 0, { life: 190, back: true, a: 0.45, delay: 22, fin: 24, fout: 16 });
         addFx('wyvern', hx, hy, { life: 192, d, S, hx, hy, tx: ox });
         f.hold = 162; if (c.result !== 'dodge') { o.hold = 162; o.vx = 0; }   // 溜めて吐き終わるまで、どちらも動かない
-        sl(16, () => { popText(hx, hy - 210, L('グオオオオオ!!', 'ROOOOAAAR!!'), '#8a1c14', 48); shake = Math.max(shake, 16); sfx('boom'); });
+        sl(16, () => { popText(hx, hy - 210, L('グオオオオオ!!', 'ROOOOAAAR!!'), '#8a1c14', 48); shake = Math.max(shake, 16); sfx('dragon'); });
         for (let i = 0; i < 5; i++) sl(20 + i * 5, () => { shake = Math.max(shake, 3 + i * 2); });           // 溜めの地響き
-        sl(43, () => { sfx('fire'); shake = Math.max(shake, 14); });
+        sl(43, () => { sfx('breath'); shake = Math.max(shake, 14); });
         for (let i = 0; i < 9; i++) sl(46 + i * 6, () => { hit(0.06, 0.5); shake = Math.max(shake, 7); if (i % 3 === 2) sfx('fire'); });
         sl(99, () => { addFx('explosion', ox, GROUND - 60, { life: 40, r: 140 }); finish(0.8, 14); T.burn = Math.max(o.burn || 0, 240); T.burnBy = w.ch; });
         break;
@@ -2159,14 +2161,14 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(24, () => { f.hp = Math.min(100, f.hp + 15); popText(f.x, f.y - 210, '+15', '#2a2', 36); addFx('pillar', f.x, f.y, { color: '255,180,80', life: 34, wide: 1.2 }); finish(0.9, 8); T.burn = Math.max(o.burn || 0, 200); T.burnBy = w.ch; });
         break;
       case 'dogpile':                                        // 犬：犬の群れが駆け込んで、もみくちゃにする
-        addFx('dogs', ox, GROUND, { life: 70, n: 6 }); popText(ox, oy - 240, L('ワンワンワン!!', 'WOOF WOOF WOOF!!'), '#8a5a2b', 34); sfx('vs');
+        addFx('dogs', ox, GROUND, { life: 70, n: 6 }); popText(ox, oy - 240, L('ワンワンワン!!', 'WOOF WOOF WOOF!!'), '#8a5a2b', 34); sfx('barks');
         for (let i = 0; i < 9; i++) sl(8 + i * 2, () => { hit(0.05, 0.3); if (i % 3 === 0) sfx('hit', 5, 60); });
         sl(28, () => { finish(0.9, 12); popText(ox, oy - 270, L('ガブッ!!', 'CHOMP!!'), '#8a5a2b', 40); });
         break;
       case 'moonwolves':                                     // 狼：満月が昇って遠吠えし、狼の群れが飛びかかる
         addFx('moonnight', ox, 0, { life: 90, back: true });
         addFx('howlwolf', f.x - (ox >= f.x ? 1 : -1) * 110, GROUND, { life: 40, d: ox >= f.x ? 1 : -1 });
-        sl(5, () => { popText(f.x, f.y - 230, L('アオーーン!!', 'AWOOOOO!!'), '#445', 40); sfx('vs'); });
+        sl(5, () => { popText(f.x, f.y - 230, L('アオーーン!!', 'AWOOOOO!!'), '#445', 40); sfx('howl'); });
         for (let i = 0; i < 5; i++) {
           sl(9 + i * 3, () => addFx('wolfleap', ox, oy, { life: 14, d: i % 2 ? 1 : -1 }));
           sl(13 + i * 3, () => { addFx('claw', ox + rand(-20, 20), oy - 100, { life: 18, big: true }); sfx('slash'); hit(0.07, 1); });
@@ -2175,8 +2177,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       case 'jaws':                                           // 牙：地面から巨大な牙の口が現れ、噛み砕く
         addFx('jaws', ox, oy, { life: 56 }); sfx('boom');
-        sl(6.5, () => { shake = Math.max(shake, 14); sfx('clang'); hit(0.25, 0); popText(ox, oy - 230, L('ガブッ!', 'CHOMP!'), '#8a1c14', 34); });
-        sl(15.5, () => { shake = Math.max(shake, 24); finish(1, 4); popText(ox, oy - 270, L('ガブガブッ!!', 'CHOMP CHOMP!!'), '#8a1c14', 44); });
+        sl(6.5, () => { shake = Math.max(shake, 14); sfx('chomp'); hit(0.25, 0); popText(ox, oy - 230, L('ガブッ!', 'CHOMP!'), '#8a1c14', 34); });
+        sl(15.5, () => { shake = Math.max(shake, 24); finish(1, 4); popText(ox, oy - 270, L('ガブガブッ!!', 'CHOMP CHOMP!!'), '#8a1c14', 44); sfx('chomp'); });
         break;
       case 'bigclaw':                                        // 爪：巨大な3本の爪痕が画面ごと裂く
         for (let i = 0; i < 3; i++) sl(i * 5, () => { addFx('clawtear', ox + (i - 1) * 60, oy - 100, { life: 46 - i * 6, k: i }); sfx('slash'); shake = Math.max(shake, 10); hit(i < 2 ? 0.2 : 0, 2); });
@@ -2191,10 +2193,10 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'ofuda':                                          // 呪：呪いのお札が何枚も貼りついて燃える
         for (let i = 0; i < 8; i++) sl(i * 1.5, () => { addFx('ofuda', f.x + f.facing * 40, f.y - 120, { life: 70 - i * 2, ref: landed ? o : null, ox: ox, oy: oy, dx: rand(-26, 26), dy: -rand(30, 140), rot: rand(-0.5, 0.5), burnAt: 40 - i * 2 }); sfx('swing', 30); });
         for (let i = 0; i < 8; i++) sl(i * 1.5 + 4, () => hit(0.04, 0));
-        sl(26, () => { sfx('fire'); popText(ox, oy - 250, L('ボウッ!!', 'FWOOSH!!'), '#5b2a86', 40); finish(0.9, 4); T.curse = Math.max(o.curse || 0, 420); T.curseBy = f; });
+        sl(26, () => { sfx('dark'); popText(ox, oy - 250, L('ボウッ!!', 'FWOOSH!!'), '#5b2a86', 40); finish(0.9, 4); T.curse = Math.max(o.curse || 0, 420); T.curseBy = f; });
         break;
       case 'raincloud':                                      // 鬱：相手の頭上にだけ雨雲がかかり、うずくまる
-        addFx('raincloud', ox, oy, { life: 96, ref: landed ? o : null });
+        addFx('raincloud', ox, oy, { life: 96, ref: landed ? o : null }); sfx('sad');
         if (landed) T.gloom = 4;
         for (let i = 0; i < 6; i++) sl(6 + i * 3, () => { hit(0.06, 0); if (i % 2 === 0) popText(ox + rand(-30, 30), oy - 170, L('はぁ…', 'sigh…'), '#557', 22); });
         sl(28, () => { finish(0.9, 0); popText(ox, oy - 250, L('もう無理…', "I can't…"), '#557', 34); });
@@ -2207,9 +2209,9 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       }
       case 'cats':                                           // 猫：猫の群れが肉球パンチを連打
-        addFx('cats', ox, oy, { life: 66, n: 7 }); popText(ox, oy - 250, L('ニャニャニャ!!', 'MEOW MEOW!!'), '#a66', 34);
+        addFx('cats', ox, oy, { life: 66, n: 7 }); popText(ox, oy - 250, L('ニャニャニャ!!', 'MEOW MEOW!!'), '#a66', 34); sfx('meow');
         for (let i = 0; i < 10; i++) sl(7 + i * 1.8, () => { addFx('impact', ox + rand(-35, 35), oy - rand(50, 150), { life: 7, size: 44, color: '#ffd0e0' }); if (i % 2 === 0) sfx('hit', 4, 40); hit(0.05, 0.3); });
-        sl(27, () => { finish(0.8, 12); popText(ox, oy - 270, L('ニャーン!!', 'MEOWWW!!'), '#a66', 40); });
+        sl(27, () => { finish(0.8, 12); popText(ox, oy - 270, L('ニャーン!!', 'MEOWWW!!'), '#a66', 40); sfx('meow'); });
         break;
       case 'drunkfist': {                                    // 酔：千鳥足でよろけながら連打し、最後に酒瓶が割れる
         const bx = f.x;
@@ -2229,13 +2231,13 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
           particles.push({ x: gx - f.facing * 20, y: gy - 6, vx: -f.facing * rand(2, 5), vy: -rand(4, 7), g: 0.45, life: 40, color: '#d4a020', r: 4 });
           if (i % 2 === 0) sfx('shoot'); hit(0.035, 0.3);
         });
-        sl(20, () => { addFx('beam', gx, gy, { life: 20, dir: f.facing }); sfx('boom'); finish(0.8, 14); popText(ox, oy - 260, L('ズドン!!', 'BANG!!'), '#333', 40); });
+        sl(20, () => { addFx('beam', gx, gy, { life: 20, dir: f.facing }); sfx('sniper'); finish(0.8, 14); popText(ox, oy - 260, L('ズドン!!', 'BANG!!'), '#333', 40); });
         break;
       }
       case 'noodlebowl': {                                   // 麺：巨大な丼から麺が伸びてぐるぐる巻きにし、最後にズルズル吸い込む
         const d = ox >= f.x ? 1 : -1, bx = Math.max(90, Math.min(W - 90, f.x - d * 30));
         addFx('bowl', bx, GROUND, { life: 90, d, tx: ox, ty: oy, ref: landed ? o : null });
-        popText(bx, GROUND - 230, L('へいお待ち!', 'ORDER UP!'), '#c0392b', 30);
+        popText(bx, GROUND - 230, L('へいお待ち!', 'ORDER UP!'), '#c0392b', 30); sfx('ramen');
         if (landed) { T.vx = 0; T.bound = Math.max(o.bound || 0, 60); T.boundKind = 'supercoil'; }
         for (let i = 0; i < 4; i++) sl(12 + i * 3, () => hit(0.06, 0));
         sl(26, () => { popText(ox, oy - 250, L('ズルズルズルッ!!', 'SLUUURP!!'), '#c9a36b', 40); if (landed && o.fx !== 'fly') T.vx = -d * 18; sfx('swing', 80); });
@@ -2252,7 +2254,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       case 'lightspeed': {                                   // 光：光の線になって画面の左右を何十回も往復し、通るたびに当たる。最後に閃光
         const side = f.x < ox ? -1 : 1; let px = f.x;
-        f.invis = 60; sfx('zap');
+        f.invis = 60; sfx('dash');
         for (let i = 0; i < 14; i++) sl(i * 1.2, () => {
           const nx = i % 2 ? 40 : W - 40, y = oy - 90 + rand(-70, 50);
           addFx('lightdash', px, y, { life: 12, x2: nx }); px = nx; f.x = nx; f.invis = Math.max(f.invis, 4);
@@ -2271,7 +2273,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         f.buttT = 44;                                        // お尻を相手に向ける（体を半回転して描く）
         popText(f.x, f.y - 210, L('ふんっ…!', 'HNNNGH…!'), '#8a8a3a', 30);
         sl(10, () => {
-          popText(f.x, f.y - 230, L('ブッッッ!!!', 'BRRRAAAP!!!'), '#7a8a1a', 60); sfx('boom'); shake = Math.max(shake, 26);
+          popText(f.x, f.y - 230, L('ブッッッ!!!', 'BRRRAAAP!!!'), '#7a8a1a', 60); sfx('trumpet'); shake = Math.max(shake, 26);
           addFx('tint', W / 2, H / 2, { life: 80, color: '170,200,50', a: 0.4 });
           addFx('cloud', f.x + d * 70, oy - 80, { life: 100, color: '154,170,60', big: true });
           for (let i = 0; i < 40; i++) particles.push({ x: f.x + d * rand(10, 120), y: f.y - rand(20, 120), vx: d * rand(8, 20), vy: rand(-2, 2), g: 0, life: 30, color: 'rgba(150,170,50,0.85)', r: 4, streak: true });
@@ -2289,11 +2291,11 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
           if (i % 2 === 0) { sfx('hit', 6, w.size); hit(0.025, 0.4); }
         });
         sl(23, () => addFx('bigfist', ox - f.facing * 420, oy - 100, { life: 18, x2: ox - f.facing * 40, d: f.facing, side: f.side }));
-        sl(28, () => { addFx('explosion', ox, oy - 90, { life: 46, r: 210 }); sfx('boom'); popText(ox, oy - 260, L('ドカーン!!', 'KABOOM!!'), '#e30', 48); finish(0.9, 26); });
+        sl(28, () => { addFx('explosion', ox, oy - 90, { life: 46, r: 210 }); sfx('boom_big'); popText(ox, oy - 260, L('ドカーン!!', 'KABOOM!!'), '#e30', 48); finish(0.9, 26); });
         break;
       case 'bees':                                           // 蜂：画面の左右から蜂の大群が飛んできて、相手にたかって刺す
         addFx('bees', ox, oy - 90, { life: 70, n: 36, ref: landed ? o : null });
-        popText(ox, oy - 250, L('ブブブブブ…', 'BZZZZZZ…'), '#c89a00', 34); sfx('zap');
+        popText(ox, oy - 250, L('ブブブブブ…', 'BZZZZZZ…'), '#c89a00', 34); sfx('swarm');
         for (let i = 0; i < 10; i++) sl(8 + i * 2, () => { hit(0.05, 0); if (i % 2 === 0) popText(ox + rand(-60, 60), oy - rand(100, 170), L('チクッ', 'STING'), '#c80', 20); });
         sl(30, () => { finish(0.8, 8); popText(ox, oy - 260, L('ブスッ!!', 'STAB!!'), '#c00', 44); T.stings = 0; });
         break;
@@ -2301,7 +2303,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         popText(f.x, f.y - 220, L('影分身!!', 'SHADOW CLONES!!'), '#222', 34);
         [-190, 190, f.x < ox ? -330 : 330].forEach((dx, i) => {
           const sx = Math.max(40, Math.min(W - 40, ox + dx)), dir = sx < ox ? 1 : -1;
-          sl(i * 3, () => { addFx('shadowclone', sx, GROUND, { life: 42 - i * 3, f, tx: ox - dir * 70, d: dir }); burst(sx, GROUND - 80, '#1a1a22', 16, 4, null, -0.03); sfx('swing', 60); });
+          sl(i * 3, () => { addFx('shadowclone', sx, GROUND, { life: 42 - i * 3, f, tx: ox - dir * 70, d: dir }); burst(sx, GROUND - 80, '#1a1a22', 16, 4, null, -0.03); sfx('warp'); });
         });
         for (let i = 0; i < 6; i++) sl(11 + i * 2.5, () => { addFx('crescent', ox + rand(-20, 20), oy - rand(60, 120), { life: 10, dir: i % 2 ? -1 : 1, size: 1.1, rot: rand(-0.6, 0.6), color: '#222' }); sfx('slash'); hit(0.07, 1); });
         sl(28, () => finish(0.8, 14));
@@ -2314,7 +2316,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
           sl(10 + i * 2, () => addFx('clone', ox, oy - 90, { life: 14, a, w }));
           sl(15 + i * 2, () => { sfx('hit', 6, w.size); hit(0.05, 0.5); addFx('impact', ox + rand(-30, 30), oy - rand(60, 120), { life: 8, size: 60, color: '#e8d8ff' }); });
         }
-        sl(29, () => { addFx('warp', ox, oy - 90, { life: 74 }); sfx('ice'); popText(ox, oy - 250, L('ゆら…ゆら…', 'WOBBLE… WOBBLE…'), '#7a5ab0', 30); });
+        sl(29, () => { addFx('warp', ox, oy - 90, { life: 74 }); sfx('warp'); popText(ox, oy - 250, L('ゆら…ゆら…', 'WOBBLE… WOBBLE…'), '#7a5ab0', 30); });
         sl(35, () => addFx('phantomglyph', ox, oy - 90, { life: 40, w }));
         sl(50, () => { finish(0.9, 6); T.confused = Math.max(o.confused || 0, 90); });
         break;
@@ -2347,10 +2349,10 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(31, () => { finish(1, 8); T.dizzy = 40; });
         break;
       case 'serpent':                                        // 蛇：地面から巨大な大蛇が現れ、相手に巻きついて締め上げ、最後に噛みつく
-        addFx('serpent', ox, GROUND, { life: 84, ref: landed ? o : null, side: ox >= f.x ? 1 : -1 }); sfx('boom'); shake = Math.max(shake, 10);
+        addFx('serpent', ox, GROUND, { life: 84, ref: landed ? o : null, side: ox >= f.x ? 1 : -1 }); sfx('squeeze2'); shake = Math.max(shake, 10);
         if (landed) { T.vx = 0; T.bound = Math.max(o.bound || 0, 72); T.boundKind = 'supercoil'; }
-        for (let i = 0; i < 4; i++) sl(14 + i * 4, () => { shake = Math.max(shake, 5 + i * 3); popText(ox + rand(-30, 30), oy - 200 - i * 8, L('ギュウ…', 'SQUEEZE…'), '#2a6a2a', 22 + i * 3); sfx('guard'); hit(0.07, 0); });
-        sl(33, () => { addFx('teeth', ox, oy - 130, { life: 30, big: true }); sfx('slash'); finish(1.1, 0); popText(ox, oy - 260, L('ガブッ!!', 'CHOMP!!'), '#2a6a2a', 46); });
+        for (let i = 0; i < 4; i++) sl(14 + i * 4, () => { shake = Math.max(shake, 5 + i * 3); popText(ox + rand(-30, 30), oy - 200 - i * 8, L('ギュウ…', 'SQUEEZE…'), '#2a6a2a', 22 + i * 3); hit(0.07, 0); });
+        sl(33, () => { addFx('teeth', ox, oy - 130, { life: 30, big: true }); sfx('chomp'); finish(1.1, 0); popText(ox, oy - 260, L('ガブッ!!', 'CHOMP!!'), '#2a6a2a', 46); });
         break;
       case 'lawbook':                                        // 法：巨大な六法全書が上から落ちてきて押しつぶす
         popText(f.x, f.y - 220, L('判決を言い渡す!', 'THE COURT RULES!'), '#2a3a6a', 30);
@@ -2364,7 +2366,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'shuriken':                                       // 忍：手から手裏剣を次々に投げ、最後に巨大な手裏剣
         for (let i = 0; i < 12; i++) sl(i * 1.4, () => {
           const y0 = f.y - rand(90, 130);
-          addFx('shurikenfly', f.x + f.facing * 30, y0, { life: 12, x2: ox + rand(-20, 20), y2: oy - rand(50, 140) }); sfx('shoot');
+          addFx('shurikenfly', f.x + f.facing * 30, y0, { life: 12, x2: ox + rand(-20, 20), y2: oy - rand(50, 140) }); sfx('shuriken');
         });
         for (let i = 0; i < 12; i++) sl(i * 1.4 + 4, () => { if (i % 2 === 0) sfx('slash'); spark(ox + rand(-25, 25), oy - rand(50, 140), '#cfd6e0', 4, 4); hit(0.04, 0.3); });
         sl(19, () => { popText(f.x, f.y - 220, L('奥義・大手裏剣!!', 'GIANT SHURIKEN!!'), '#334', 32); addFx('shurikenfly', f.x + f.facing * 40, f.y - 130, { life: 18, x2: ox, y2: oy - 100, big: true }); sfx('swing', 150); });
@@ -2375,7 +2377,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         f.atk = makeAttack(f, 'strong'); f.atk.hit = true; f.atk.label = null; f.atk.su = 10; f.atk.act = 14;
         f.thrownSuper = 4; for (let i = 0; i < 8; i++) sl(i * 0.8, () => { spark(f.x + f.facing * 30, f.y - 200, '#ff8a1f', 4, 2, { g: -0.08 }); });   // 振りかぶると字が燃え上がる
         sl(7, () => { f.thrownSuper = 60; addFx('fireball', f.x + f.facing * 40, f.y - 120, { life: 10, tx: ox, ty: oy - 90, w }); sfx('fire'); sfx('swing', 120); });
-        sl(13, () => { addFx('explosion', ox, oy - 90, { life: 46, r: 200 }); sfx('boom'); finish(1.2, 26); T.burn = Math.max(o.burn || 0, 200); T.burnBy = w.ch; });
+        sl(13, () => { addFx('explosion', ox, oy - 90, { life: 46, r: 200 }); sfx('boom_big'); finish(1.2, 26); T.burn = Math.max(o.burn || 0, 200); T.burnBy = w.ch; });
         break;
       case 'negi':                                           // 母：ネギが千本降り注ぎ、最後に特大のネギが突き刺さる
         for (let i = 0; i < 30; i++) sl(i * 0.7, () => addFx('fallobj', ox + rand(-150, 150), GROUND - rand(4, 30), { life: 34, obj: 'negi', rot: rand(-0.5, 0.5) }));
@@ -2408,7 +2410,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         break;
       case 'evil':                                           // 悪：暗くなって高笑い、黒い稲妻、最後に背後から一撃
         addFx('vignette', ox, oy - 90, { life: 70, color: '20,0,25' });   // 画面全体は暗くしない（白く光ったときにグレーに見えるので）
-        popText(f.x, f.y - 230, L('フハハハハ!!', 'MWAHAHAHA!!'), '#5a1a6a', 40); sfx('vs');
+        popText(f.x, f.y - 230, L('フハハハハ!!', 'MWAHAHAHA!!'), '#5a1a6a', 40); sfx('dark');
         for (let i = 0; i < 5; i++) sl(5 + i * 3, () => { addFx('bolt', ox + rand(-90, 90), oy - 80, { life: 12, dark: true }); sfx('zap'); hit(0.05, 0); });
         sl(22, () => {
           const from = f.x; f.x = Math.max(40, Math.min(W - 40, o.x + (f.x < o.x ? 70 : -70))); f.facing = o.x >= f.x ? 1 : -1;
@@ -2445,7 +2447,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       }
       case 'ghosts':                                         // 霊：お化けの行列が相手を通り抜け、通るたびにダメージ
         addFx('vignette', ox, oy - 90, { life: 80, color: '20,30,60' });
-        addFx('parade', ox, oy, { life: 70, dir: f.facing }); popText(ox, oy - 230, L('うらめしや〜', 'BOOOO~'), '#7a8aa8', 32);
+        addFx('parade', ox, oy, { life: 70, dir: f.facing }); popText(ox, oy - 230, L('うらめしや〜', 'BOOOO~'), '#7a8aa8', 32); sfx('ghost'); sfx('fear');
         for (let i = 0; i < 7; i++) sl(6 + i * 3, () => { hit(0.07, 0); spark(ox, oy - rand(40, 140), '#c8d8ff', 4, 2); });
         sl(30, () => { finish(0.8, 6); T.stunned = Math.max(o.stunned, 40); });
         break;
@@ -3534,7 +3536,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     poison:   (a, d, x, y) => burst(x, y, '#9b4dca', 10, 3, '○', -0.05),
     sleep:    (a, d) => burst(d.x, d.y - 140, '#557', 5, 2, 'Z', -0.05),
     laugh:    (a, d, x, y) => burst(x, y, '#2a8a2a', 12, 6, 'w', 0.08),
-    charm:    (a, d, x, y) => burst(x, y, '#ff5b9a', 10, 5, '♥', -0.02),
+    charm:    (a, d, x, y) => { burst(x, y, '#ff5b9a', 10, 5, '♥', -0.02); sfx('kira'); },
     love:     (a, d, x, y) => burst(x, y, '#ff5b9a', 8, 4, '♥', -0.02),
     timestop: (a, d) => addFx('clock', d.x, d.y - 90, { life: 40 }),
     spicy:    (a, d, x, y) => { addFx('fireburst', x, y, { life: 24, h: 100, n: 8 }); burst(x, y, '#e22', 16, 7, null, -0.12); addFx('ring', x, y, { color: '#ff3b14' }); sfx('fire'); },
@@ -3554,7 +3556,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     dark:     (a, d, x, y) => burst(x, y, '#222', 20, 5, null, -0.03),
     combo3:   (a, d, x, y) => { addFx('crescent', x, y, { dir: a.facing, life: 12, size: 1, rot: -0.6 }); sfx('slash'); },
     mow:      (a, d, x, y) => { addFx('crescent', x, y, { dir: a.facing, life: 16, size: 1.8, flat: true }); sfx('slash'); },
-    iai:      (a, d, x, y) => { addFx('crescent', x, y, { dir: a.facing, life: 20, size: 2.4, flat: true }); match.flash = Math.max(match.flash, 6); sfx('slash'); },
+    iai:      (a, d, x, y) => { addFx('crescent', x, y, { dir: a.facing, life: 20, size: 2.4, flat: true }); match.flash = Math.max(match.flash, 6); sfx('iai'); },
     spear:    (a, d, x, y) => addFx('thrust', x, y, { dir: a.facing, life: 12 }),
     bleed:    (a, d, x, y) => { addFx('crescent', x, y, { dir: a.facing, life: 14, size: 1.1, rot: 0.5 }); burst(x, y, '#c0392b', 14, 5); sfx('slash'); },
     stretch:  (a, d, x, y) => addFx('ring', x, y, { color: '#ff8a1f' }),

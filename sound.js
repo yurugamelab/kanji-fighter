@@ -1,4 +1,5 @@
-// 効果音（Web Audio で合成。音声ファイルは使わない）
+// 効果音。戦闘の音は se/ の音源ファイル（効果音ラボ https://soundeffect-lab.info/ 商用利用可・クレジット不要）を鳴らし、
+// 読み込めていないときや音源の無い音は Web Audio で合成した音を鳴らす。
 // スマホのブラウザは、ユーザーが一度タップするまで音を鳴らせない。
 (function () {
   let ac = null, master = null, noiseBuf = null, muted = false;
@@ -34,6 +35,7 @@
       if (!AC) return null;
       ac = new AC();
       master = ac.createGain(); master.gain.value = 0.45; master.connect(ac.destination);
+      loadSamples();
     }
     if (ac.state === 'suspended') ac.resume();
     return ac;
@@ -140,13 +142,119 @@
     },
   };
 
+  // =====================================================================
+  // 音源ファイル。最初にタップして音が出せるようになったら、裏で全部読み込む（約2MB）
+  // =====================================================================
+  const SE_FILES = ['swing_s', 'swing_l', 'hit_l1', 'hit_l2', 'hit_m1', 'hit_m2', 'hit_h1', 'hit_h2', 'slash1', 'slash2', 'iai',
+    'fire', 'fire_big', 'ice', 'freeze', 'zap1', 'zap2', 'boom', 'boom_big', 'gun', 'cannon', 'sniper', 'guard', 'glass',
+    'cutin', 'superhit', 'powerup', 'ko', 'down', 'dragon', 'breath', 'poison', 'holy', 'dark', 'quake', 'rock', 'bow',
+    'arrowhit', 'shuriken', 'warp', 'dash', 'squeeze', 'squeeze2', 'wind', 'jump', 'land', 'boomerang',
+    'meow', 'hornet', 'swarm', 'moo', 'howl', 'elephant', 'bark', 'barks', 'gallop', 'neigh',
+    'gong', 'kaching', 'ghost', 'horror', 'fear', 'kira', 'kirakira', 'scream', 'doh', 'trumpet', 'ramen', 'chomp', 'sad'];
+  const SE_VOL = 1.25;            // 合成音・BGMとのつり合い
+  const bufs = {}, voices = {};
+  let loadStarted = false;
+  function loadSamples() {
+    if (loadStarted || !ac) return;
+    loadStarted = true;
+    for (const n of SE_FILES) {
+      fetch('se/' + n + '.mp3')
+        .then((r) => (r.ok || r.status === 0 ? r.arrayBuffer() : Promise.reject(r.status)))   // アプリ版（capacitor://）は成功しても 0 が返る
+        .then((data) => new Promise((ok, ng) => ac.decodeAudioData(data, ok, ng)))   // 古い Safari 用にコールバックの形で
+        .then((b) => { bufs[n] = b; if (Object.keys(bufs).length === SE_FILES.length) console.log('効果音の音源を読み込みました: ' + SE_FILES.length); })
+        .catch((e) => console.warn('効果音の音源を読み込めませんでした: ' + n, e));
+    }
+  }
+  // 音源を鳴らす。まだ読み込めていなければ false（そのときは合成音で代わりに鳴らす）
+  //   rate: 再生速度（音の高さ）、max: これより長い音は最後を短くフェードして切る（秒）、delay: 遅らせる（秒）
+  function sample(n, vol, rate, max, delay) {
+    const b = bufs[n];
+    if (!b) return false;
+    if ((voices[n] || 0) >= 3) return true;      // 同じ音を重ねすぎない（必殺技の連打など）
+    const t = ac.currentTime + (delay || 0), r = rate || 1, v = (vol == null ? 1 : vol) * SE_VOL;
+    const src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = b; src.playbackRate.value = r;
+    g.gain.value = v;
+    src.connect(g); g.connect(master);
+    voices[n] = (voices[n] || 0) + 1;
+    src.onended = () => { voices[n]--; };
+    src.start(t);
+    if (max && b.duration / r > max) {
+      g.gain.setValueAtTime(v, t + Math.max(0, max - 0.3));
+      g.gain.linearRampToValueAtTime(0.0001, t + max);
+      src.stop(t + max + 0.02);
+    }
+    return true;
+  }
+  const pick = (...a) => a[Math.floor(Math.random() * a.length)];
+  const jitter = (k) => k * (0.95 + Math.random() * 0.1);   // 毎回少しだけ高さを変えて、同じ音の連続を自然にする
+
+  // 今までの音の名前を音源に置き換える（true を返したら合成音は鳴らさない）
+  const SE = {
+    swing(size) {
+      const s = size || 90;
+      return s < 75 ? sample('swing_s', 0.7, jitter(1.05)) : sample('swing_l', 0.55, jitter(Math.max(0.75, Math.min(1.15, 100 / s))), 0.6);
+    },
+    hit(dmg, size) {   // ダメージで弱・中・強。大きい字ほど低く
+      const d = dmg || 0, r = jitter(Math.max(0.8, Math.min(1.15, 90 / (size || 90))));
+      if (d >= 15) return sample(pick('hit_h1', 'hit_h2'), 1, r, 1);
+      if (d >= 7) return sample(pick('hit_m1', 'hit_m2'), 0.9, r, 0.8);
+      return sample(pick('hit_l1', 'hit_l2'), 0.85, r, 0.6);
+    },
+    slash: () => sample(pick('slash1', 'slash2'), 0.8, jitter(1), 0.9),
+    fire: () => sample('fire', 0.75, jitter(1)),
+    ice: () => sample('ice', 0.7, 1, 1.4),
+    zap: () => sample(pick('zap1', 'zap2'), 0.6, jitter(1), 1.2),
+    boom: () => sample('boom', 0.9, jitter(1), 1.8),
+    shoot: () => sample('gun', 0.6, jitter(1), 0.8),
+    guard: () => sample('guard', 0.8, jitter(1), 0.6),
+    cutin: () => sample('cutin', 0.9),
+    superhit: () => sample('superhit', 1),
+    gauge: () => sample('powerup', 0.7),
+    coin: () => sample('kaching', 0.75, 1, 1.3),        // 金・税など：チャリーン
+    temple: () => sample('gong', 0.9),                   // 鐘の必殺技・たらい・乙のチャイム：お寺の鐘
+    ko() { const ok = sample('ko', 1); if (ok) sample('down', 0.9, 1, 0, 0.2); return ok; },
+  };
+  // 音源だけの新しい音：[音源, 音量, 速さ, 最長(秒), 音源が無いときの合成音]
+  const EXTRA = {
+    fire_big: ['fire_big', 0.85, 1, 2.5, 'fire'], freeze: ['freeze', 0.7, 1, 2, 'ice'],
+    boom_big: ['boom_big', 1, 1, 3, 'boom'], cannon: ['cannon', 0.9, 1, 2.2, 'boom'], sniper: ['sniper', 0.8, 1, 2.2, 'shoot'],
+    glass: ['glass', 0.7, 1, 0, 'guard'], iai: ['iai', 0.9, 1, 1.8, 'slash'],
+    dragon: ['dragon', 0.9, 1, 2.6, 'vs'], breath: ['breath', 0.8, 1, 2.6, 'fire'],
+    poison: ['poison', 0.7, 1, 0, 'water'], holy: ['holy', 0.7, 1, 2.5, 'gauge'], dark: ['dark', 0.8, 1, 2.5, 'zap'],
+    quake: ['quake', 0.9, 1, 2.5, 'boom'], rock: ['rock', 0.8, 1, 1.6, 'boom'],
+    bow: ['bow', 0.7, 1, 0, 'shoot'], arrowhit: ['arrowhit', 0.7, 1, 0, 'slash'], shuriken: ['shuriken', 0.7, 1, 0, 'shoot'],
+    boomerang: ['boomerang', 0.7, 1, 1.2, 'swing'], warp: ['warp', 0.8, 1, 0, 'zap'], dash: ['dash', 0.7, 1, 0, 'swing'],
+    squeeze: ['squeeze', 0.8, 1, 1.4, 'clang'], squeeze2: ['squeeze2', 0.85, 1, 3.2, 'clang'], wind: ['wind', 0.8, 1, 0, 'swing'],
+    // 動物の鳴き声
+    meow: ['meow', 0.8, 1, 0, null], hornet: ['hornet', 0.6, 1, 0.9, null], swarm: ['swarm', 0.8, 1, 3.2, 'zap'],
+    moo: ['moo', 0.85, 1, 0, null], howl: ['howl', 0.85, 1, 0, 'vs'], elephant: ['elephant', 0.9, 1, 0, null],
+    bark: ['bark', 0.85, 1, 0, null], barks: ['barks', 0.85, 1, 0, 'vs'], gallop: ['gallop', 0.85, 1, 3, 'boom'], neigh: ['neigh', 0.85, 1, 0, null],
+    // 字ごとの音（追加２）
+    gong: ['gong', 0.8, 1, 1.6, 'clang'], ghost: ['ghost', 0.8, 1, 0, null], horror: ['horror', 0.8, 1, 2, 'dark'],
+    fear: ['fear', 0.8, 1, 3.5, 'dark'], kira: ['kira', 0.6, 1, 0, null], kirakira: ['kirakira', 0.7, 1, 3, 'proc'],
+    scream: ['scream', 0.75, 1, 2.6, 'proc'], doh: ['doh', 0.7, 1, 0, null], trumpet: ['trumpet', 0.8, 1, 3.5, 'boom'],
+    ramen: ['ramen', 0.8, 1, 3, null], chomp: ['chomp', 0.9, 1, 0, null], sad: ['sad', 0.75, 1, 2.2, null],
+    jump: ['jump', 0.35, 1, 0.6, null], land: ['land', 0.45, 1, 0, null], down: ['down', 0.7, 1, 0, null],
+  };
+
   function play(name, a, b) {
-    if (muted || !SOUNDS[name]) return;
+    if (muted || !(SOUNDS[name] || EXTRA[name])) return;
     if (!ensure() || ac.state !== 'running') return;
+    loadSamples();
     const now = ac.currentTime;
     if (lastAt[name] && now - lastAt[name] < 0.04) return; // 同じ音の重なりすぎ防止
     lastAt[name] = now;
-    try { SOUNDS[name](a, b); } catch (e) {}
+    try {
+      if (SE[name] && SE[name](a, b)) return;
+      const x = EXTRA[name];
+      if (x) {
+        if (sample(x[0], x[1], jitter(x[2]), x[3])) return;
+        if (x[4] && SOUNDS[x[4]]) SOUNDS[x[4]](a, b);
+        return;
+      }
+      SOUNDS[name](a, b);
+    } catch (e) {}
   }
   function setMuted(v) {
     muted = v;
