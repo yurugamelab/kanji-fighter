@@ -1401,10 +1401,10 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       case 'sleep':
         if (Math.random() < 0.35) { def.sleep = 180; def.hitstun = 0; popText(def.x, top, 'Zzz', '#557', 34); }
         break;
-      case 'laugh': def.laugh = 45; def.hitstun = 0; popText(def.x, top, 'ワハハ!', '#e08a00', 32); break;
+      case 'laugh': def.laugh = 45; def.hitstun = 0; popText(def.x, top, 'ワハハ!', '#e08a00', 32); sfx('bush'); break;
       case "charm": if (Math.random() > 0.5) break; def.charm = 120; popText(def.x, top, 'ドキッ', '#ff3d8a', 34); spark(def.x, def.y - 120, '#ff5b9a', 8, 3, { ch: '♥' }); break;
       case 'timestop':
-        if (Math.random() < 0.25) { def.timestop = 150; def.hitstun = 0; def.vx = 0; popText(def.x, top, 'カチッ', '#446', 36); }
+        if (Math.random() < 0.25) { def.timestop = 150; def.hitstun = 0; def.vx = 0; popText(def.x, top, 'カチッ', '#446', 36); sfx('clock'); }
         break;
       case 'spicy': def.spicy = 75; def.hitstun = 0; def.spicyDir = Math.random() < 0.5 ? 1 : -1; popText(def.x, top, 'からっ!', '#e22', 34); break;
       case 'rage': if (att.hp < 60) popText(att.x, att.y - 170, 'ムキー!', '#d00', 28); break;
@@ -1751,7 +1751,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         sl(12, () => { finish(1.1, 6); T.squash = 60; if (o.fx !== 'fly') { T.down = 60; T.downMax = 60; } });
         break;
       case 'time':
-        addFx('clock', ox, oy - 100, { life: 60, big: true });
+        addFx('clock', ox, oy - 100, { life: 60, big: true }); sfx('clockbig');
         sl(8, () => { finish(0.9, 0); T.timestop = Math.max(o.timestop, 200); T.vx = 0; });
         break;
       case 'heal':
@@ -2246,8 +2246,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       }
       // ---- 2026-11 に作り直した必殺技 ----
       case 'prairie':                                        // 草：画面いっぱいに草原が広がり、「草」が地面から次々に生えて笑わせ続ける
-        addFx('meadow', ox, GROUND, { life: 110, back: true }); sfx('proc');
-        for (let i = 0; i < 14; i++) sl(i * 1.2, () => { const d = (i % 2 ? 1 : -1) * (70 + Math.floor(i / 2) * 75); addFx('sprout', ox + d + rand(-12, 12), GROUND + 4, { life: 92 - i * 2, s: rand(0.8, 1.15), back: true, wshape: i % 3 === 1 }); });
+        addFx('meadow', ox, GROUND, { life: 110, back: true }); sfx('bush');
+        for (let i = 0; i < 14; i++) sl(i * 1.2, () => { if (i % 5 === 4) sfx('bush'); const d = (i % 2 ? 1 : -1) * (70 + Math.floor(i / 2) * 75); addFx('sprout', ox + d + rand(-12, 12), GROUND + 4, { life: 92 - i * 2, s: rand(0.8, 1.15), back: true, wshape: i % 3 === 1 }); });
         for (let i = 0; i < 8; i++) sl(4 + i * 2.5, () => { popText(ox + rand(-70, 70), oy - rand(150, 230), 'w'.repeat(3 + (i % 4)), '#2a8a2a', 26 + i * 2); hit(0.06, 0); if (landed) T.laugh = Math.max(o.laugh, 30); });
         sl(24, () => addFx('sprout', ox, GROUND + 4, { life: 50, s: 2.6, pop: true }));
         sl(30, () => { finish(1, 6); m.flash = 3; T.laugh = Math.max(o.laugh || 0, 160); popText(ox, oy - 270, L('大草原!!', 'ROFL!!'), '#2a8a2a', 46); });

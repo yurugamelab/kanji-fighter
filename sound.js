@@ -150,7 +150,8 @@
     'cutin', 'superhit', 'powerup', 'ko', 'down', 'dragon', 'breath', 'poison', 'holy', 'dark', 'quake', 'rock', 'bow',
     'arrowhit', 'shuriken', 'warp', 'dash', 'squeeze', 'squeeze2', 'wind', 'jump', 'land', 'boomerang',
     'meow', 'hornet', 'swarm', 'moo', 'howl', 'elephant', 'bark', 'barks', 'gallop', 'neigh',
-    'gong', 'kaching', 'ghost', 'horror', 'fear', 'kira', 'kirakira', 'scream', 'doh', 'trumpet', 'ramen', 'chomp', 'sad'];
+    'gong', 'kaching', 'ghost', 'horror', 'fear', 'kira', 'kirakira', 'scream', 'doh', 'trumpet', 'ramen', 'chomp', 'sad',
+    'clock', 'bush'];
   const SE_VOL = 1.25;            // 合成音・BGMとのつり合い
   const bufs = {}, voices = {};
   let loadStarted = false;
@@ -235,6 +236,8 @@
     fear: ['fear', 0.8, 1, 3.5, 'dark'], kira: ['kira', 0.6, 1, 0, null], kirakira: ['kirakira', 0.7, 1, 3, 'proc'],
     scream: ['scream', 0.75, 1, 2.6, 'proc'], doh: ['doh', 0.7, 1, 0, null], trumpet: ['trumpet', 0.8, 1, 3.5, 'boom'],
     ramen: ['ramen', 0.8, 1, 3, null], chomp: ['chomp', 0.9, 1, 0, null], sad: ['sad', 0.75, 1, 2.2, null],
+    // 字ごとの音（追加３）
+    clock: ['clock', 0.85, 1, 2.5, 'temple'], clockbig: ['clock', 0.9, 1, 4, 'temple'], bush: ['bush', 0.85, 1, 0, null],
     jump: ['jump', 0.35, 1, 0.6, null], land: ['land', 0.45, 1, 0, null], down: ['down', 0.7, 1, 0, null],
   };
 
