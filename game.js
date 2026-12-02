@@ -2943,8 +2943,9 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   }
   // 𝕏 に投稿する文の最後に付ける、ゲームのURL（GitHub Pages で公開しているもの）
   const GAME_URL = 'https://yurugamelab.github.io/kanji-fighter/';
+  // 画像が主役なので、文は結果の一文だけ（称号・勝因は画像を見てもらう）
   function shareText(r) {
-    return `${r.headline}\n` + L(`称号：${r.title}\n`, 'Title: {0}\n', [r.title]) + (r.verdict ? `${r.verdict.head}${L('：', ': ')}${r.verdict.body}\n` : '') + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL;
+    return `${r.headline}\n` + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL;
   }
   function showResult(r) {
     const img = $('result-card');
