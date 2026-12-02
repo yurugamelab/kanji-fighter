@@ -2943,9 +2943,15 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   }
   // 𝕏 に投稿する文の最後に付ける、ゲームのURL（GitHub Pages で公開しているもの）
   const GAME_URL = 'https://yurugamelab.github.io/kanji-fighter/';
+  // App Store のページのURL。アプリが公開されたらここに入れる（空のあいだは「近日公開」。シェアの文にはブラウザ版のURLだけ）
+  const APP_URL = '';
+  // シェアの文の最後に付けるURL。アプリのURLがあれば、ブラウザ版とアプリ版の両方を並べる
+  const shareLinks = () => (APP_URL
+    ? L('ブラウザ版：', 'Browser: ') + GAME_URL + '\n' + L('アプリ版：', 'App: ') + APP_URL
+    : GAME_URL);
   // 画像が主役なので、文は結果の一文だけ（称号・勝因は画像を見てもらう）
   function shareText(r) {
-    return `${r.headline}\n` + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL;
+    return `${r.headline}\n` + L('#漢字ファイター', '#KanjiFighter') + '\n' + shareLinks();
   }
   function showResult(r) {
     const img = $('result-card');
@@ -6612,7 +6618,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       const btns = root.querySelector('.tr-btns');
       const share = document.createElement('a'); share.className = 'btn btn-x'; share.target = '_blank'; share.rel = 'noopener';
       share.href = 'https://x.com/intent/post?text=' + encodeURIComponent(L('漢字ファイターで漢字図鑑101字をコンプリート！今日から漢字マスターだ', 'I completed all 101 kanji in the Kanji Fighter Kanjidex! I am now a Kanji Master')
-        + '\n' + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL);
+        + '\n' + L('#漢字ファイター', '#KanjiFighter') + '\n' + shareLinks());
       share.textContent = L('𝕏 で自慢する', 'Brag on 𝕏');
       const close = document.createElement('button'); close.className = 'btn btn-sub'; close.textContent = L('閉じる', 'Close');
       btns.append(share, close);
@@ -6784,7 +6790,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         const text = item.ch === '神'
           ? L(`漢字ファイターで勝ち抜き${item.wins || 10}連勝！『神』の封印を解いて「漢字ファイターの神」になった`, '{0} wins in a row in Kanji Fighter! I broke the seal on 神 and became a Kanji Fighter God', [item.wins || 10])
           : L('漢字ファイターで特別な漢字100字をすべて見つけて、隠し字『龘』の封印を解いた！', 'I found all 100 special kanji in Kanji Fighter and broke the seal on the secret kanji 龘!');
-        a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + '\n' + L('#漢字ファイター', '#KanjiFighter') + '\n' + GAME_URL);
+        a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + '\n' + L('#漢字ファイター', '#KanjiFighter') + '\n' + shareLinks());
         a.textContent = L('𝕏 で自慢する', 'Brag on 𝕏');
         btns.appendChild(a);
       }
@@ -6871,8 +6877,6 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
 
   // ---------- Web版 → アプリ版への導線（白猫vs黒猫リバーシと同じ形）----------
   // タイトルの帯・グレーのボタン（ふたりで対戦・漢字図鑑）・結果画面のボタン・特別な漢字の発見から『アプリ版でできること』を開く
-  // App Store のページのURL。アプリが公開されたらここに入れる（空のあいだは「近日公開」）
-  const APP_URL = '';
   function openPromo(k) {
     for (const el of document.querySelectorAll('#app-promo .pr')) el.classList.toggle('hl', el.dataset.k === k);
     $('app-promo').classList.remove('hidden');
