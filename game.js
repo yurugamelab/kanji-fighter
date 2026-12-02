@@ -1,4 +1,4 @@
-// 漢字ファイター - ゲーム本体（オートバトル・1回戦）
+// 漢字烈伝 - ゲーム本体（オートバトル・1回戦）
 (function () {
   const GRAV = 0.8;
   const ROUND_FRAMES = 60 * 60;            // 60秒
@@ -2616,7 +2616,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     match.dark = 0; match.superSlow = 0; match.charge = null; match.superName = null;
     match.p.giant = match.c.giant = 1;
     // 結果カードの文字のフォントを、KO演出のあいだに読み込んでおく
-    Texture.preload(resultOf(match).headline + L('漢字ファイター勝利敗北引分きけVS#!…1P2Pの勝ち連勝0123456789', 'KANJIFGHTERVSWINLOSDAW#!…0123456789'));
+    Texture.preload(resultOf(match).headline + L('漢字烈伝闘士勝利敗北引分きけVS#!…1P2Pの勝ち連勝0123456789', 'KANJIFURYVSWINLOSDAW#!…0123456789'));
     // KOなら倒れた側に寄ってスロー。時間切れは寄らない
     if (match.timer > 0 && winner >= 0) {
       match.koFocus = { x: loser.x, y: loser.y - 90 }; match.koLoser = loser;
@@ -2772,7 +2772,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       m.runWins = run ? run.wins : 0; m.runQuit = quit;
       m.newBest = saveBest(m.runWins, m.p.weapon.ch);
       run = null;
-      // 10連勝以上で終わったら、最終結果で「漢字ファイターの神」の称号と一緒に『神』の封印が解ける（図鑑にも入る）
+      // 10連勝以上で終わったら、最終結果で「漢字闘士の神」の称号と一緒に『神』の封印が解ける（図鑑にも入る）
       if (m.runWins >= 10 && openGod()) godNews = recordFound('神') || { ch: '神', count: found.size };
     }
     lastResult = resultOf(m);
@@ -2842,8 +2842,8 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     return L(`${s}画の${['豆鉄砲級', '軽量級', '中量級', '重量級', '超重量級', '建造物級'][i]}`, CLASS_EN[i], [s]);
   }
   // 勝ち抜きの称号（連勝数で決まる）
-  const STREAK_JA = ['漢字ファイターの神', '伝説の漢字ファイター', 'プロの漢字ファイター', '一人前の漢字ファイター', '見習い漢字ファイター'];
-  const STREAK_EN = ['Kanji Fighter God', 'Legendary Kanji Fighter', 'Pro Kanji Fighter', 'Decent Kanji Fighter', 'Rookie Kanji Fighter'];
+  const STREAK_JA = ['漢字闘士の神', '伝説の漢字闘士', 'プロの漢字闘士', '一人前の漢字闘士', '見習い漢字闘士'];
+  const STREAK_EN = ['Kanji Gladiator God', 'Legendary Kanji Gladiator', 'Pro Kanji Gladiator', 'Decent Kanji Gladiator', 'Rookie Kanji Gladiator'];
   const STREAK_TITLES = [10, 9, 6, 3, 0].map((n, i) => [n, L(STREAK_JA[i], STREAK_EN[i])]);
   const streakTitle = (k) => STREAK_TITLES.find((a) => k >= a[0])[1];
   // 試合の結果を、カードと投稿文に使う形にまとめる
@@ -2938,7 +2938,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     g.fillStyle = '#444';
     if (r.verdict) fitText(g, `${r.verdict.head}：${r.verdict.body}`, 46, 648, 780, 24, SANS);
     g.fillStyle = '#d33';
-    fitText(g, L('#漢字ファイター', '#KanjiFighter'), 1160, 648, 300, 30, Texture.FONT, 'right');
+    fitText(g, L('#漢字烈伝', '#KanjiFury'), 1160, 648, 300, 30, Texture.FONT, 'right');
     return c;
   }
   // 𝕏 に投稿する文の最後に付ける、ゲームのURL（GitHub Pages で公開しているもの）
@@ -2951,7 +2951,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     : GAME_URL);
   // 画像が主役なので、文は結果の一文だけ（称号・勝因は画像を見てもらう）
   function shareText(r) {
-    return `${r.headline}\n` + shareLinks() + '\n' + L('#漢字ファイター', '#KanjiFighter');   // ハッシュタグは投稿の最後
+    return `${r.headline}\n` + shareLinks() + '\n' + L('#漢字烈伝', '#KanjiFury');   // ハッシュタグは投稿の最後
   }
   function showResult(r) {
     const img = $('result-card');
@@ -2963,7 +2963,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       const bin = atob(img.src.split(',')[1]), u = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       shareBlob = new Blob([u], { type: 'image/png' });
-      shareFile = new File([shareBlob], L('漢字ファイター_結果.png', 'kanji-fighter-result.png'), { type: 'image/png' });
+      shareFile = new File([shareBlob], L('漢字烈伝_結果.png', 'kanji-fury-result.png'), { type: 'image/png' });
     } catch (e) {}
     img.alt = `${r.headline} ` + L(`称号：${r.title}`, 'Title: {0}', [r.title]) + (r.verdict ? ` ${r.verdict.head}${L('：', ': ')}${r.verdict.body}` : '');
     $('result-rank').classList.toggle('hidden', r.kind !== 'survival');
@@ -6463,7 +6463,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     g.clearRect(0, 0, LOGO_W, LOGO_H);
     drawBrand(g, 0, 0, 1);
   }
-  // タイトルロゴ「漢字ファイター」：金の筆文字「漢字」＋赤い一閃＋銀の「FIGHTER」
+  // タイトルロゴ「漢字烈伝」：金の筆文字「漢字」＋赤い一閃＋炎色の「烈」と銀の「伝」（同じ大きさの二段）＋英語名「KANJI FURY」
   // （x, y）を左上に、横 520・縦 300 の大きさを scale 倍して描く。結果カードでも使う
   const LOGO_W = 520, LOGO_H = 300;
   const BRUSH = '"Yuji Boku", "Hiragino Mincho ProN", "Yu Mincho", serif';
@@ -6472,35 +6472,33 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     g.save();
     g.translate(x, y); g.scale(scale, scale);
     g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    const gold = g.createLinearGradient(0, 40, 0, 170);
-    for (const [o, col] of [[0, '#fff6c4'], [0.4, '#f0c040'], [0.52, '#9a6a10'], [0.7, '#e6b02e'], [1, '#fff0a8']]) gold.addColorStop(o, col);
-    const silver = g.createLinearGradient(0, 205, 0, 268);
-    for (const [o, col] of [[0, '#ffffff'], [0.5, '#c9d3de'], [0.56, '#6d7886'], [1, '#eef2f6']]) silver.addColorStop(o, col);
-    // 漢字（少し右に傾ける）
-    g.save(); g.translate(260, 164); g.transform(1, 0, -0.105, 1, 0, 0);
-    g.font = `160px ${BRUSH}`;
-    g.lineWidth = 22; g.strokeStyle = '#1a0e05'; g.strokeText('漢字', 0, 0);
-    g.lineWidth = 5; g.strokeStyle = '#6a4300'; g.strokeText('漢字', 0, 0);
-    g.fillStyle = gold; g.fillText('漢字', 0, 0);
-    g.restore();
+    const grad = (y0, y1, stops) => { const gr = g.createLinearGradient(0, y0, 0, y1); for (const [o, col] of stops) gr.addColorStop(o, col); return gr; };
+    const gold = grad(20, 130, [[0, '#fff6c4'], [0.4, '#f0c040'], [0.52, '#9a6a10'], [0.7, '#e6b02e'], [1, '#fff0a8']]);
+    const silver = grad(150, 260, [[0, '#ffffff'], [0.5, '#c9d3de'], [0.56, '#6d7886'], [1, '#eef2f6']]);
+    const fire = grad(-100, 8, [[0, '#fff3b0'], [0.35, '#ffb030'], [0.6, '#e8401c'], [1, '#9a1208']]);   // 字の位置からの高さで塗る
+    // 字を少し右に傾けて、黒い縁＋細い色の縁＋塗りで描く
+    const word = (t, cx, cy, size, fill, skew, outer, inner, font) => {
+      g.save(); g.translate(cx, cy); g.transform(1, 0, -skew, 1, 0, 0);
+      g.font = `${size}px ${font || BRUSH}`;
+      g.lineWidth = outer; g.strokeStyle = '#1a0e05'; g.strokeText(t, 0, 0);
+      g.lineWidth = Math.max(3, size * 0.03); g.strokeStyle = inner; g.strokeText(t, 0, 0);
+      g.fillStyle = fill; g.fillText(t, 0, 0);
+      g.restore();
+    };
+    word('漢字', 258, 124, 114, gold, 0.105, 17, '#6a4300');
     // 赤い一閃
     g.fillStyle = '#c8211a';
-    g.beginPath(); g.moveTo(30, 196); g.lineTo(496, 180); g.lineTo(494, 190); g.lineTo(28, 206); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(40, 146); g.lineTo(486, 134); g.lineTo(484, 143); g.lineTo(38, 155); g.closePath(); g.fill();
     g.fillStyle = '#ff9a6a';
-    g.beginPath(); g.moveTo(40, 198); g.lineTo(486, 183); g.lineTo(486, 186); g.lineTo(40, 201); g.closePath(); g.fill();
-    // FIGHTER
-    g.save(); g.translate(262, 268); g.transform(1, 0, -0.176, 1, 0, 0);
-    g.font = `80px ${LATIN}`;
-    if ('letterSpacing' in g) g.letterSpacing = '6px';
-    g.lineWidth = 14; g.strokeStyle = '#1a0e05'; g.strokeText('FIGHTER', 0, 0);
-    g.lineWidth = 4; g.strokeStyle = '#c8211a'; g.strokeText('FIGHTER', 0, 0);
-    g.fillStyle = silver; g.fillText('FIGHTER', 0, 0);
-    g.restore();
+    g.beginPath(); g.moveTo(50, 148); g.lineTo(476, 137); g.lineTo(476, 140); g.lineTo(50, 151); g.closePath(); g.fill();
+    word('烈', 204, 252, 114, fire, 0.105, 17, '#5a0a00');
+    word('伝', 318, 252, 114, silver, 0.105, 17, '#c8211a');
+    word('KANJI FURY', 262, 292, 30, '#fff3d6', 0.17, 7, '#c8211a', LATIN);
     g.restore();
   }
   // ロゴの書体を読み込んだら描き直す（読み込み前は代わりの書体で描かれる）
   if (document.fonts && document.fonts.load) {
-    Promise.all([document.fonts.load('160px "Yuji Boku"', '漢字'), document.fonts.load('80px Anton', 'FIGHTER')])
+    Promise.all([document.fonts.load('114px "Yuji Boku"', '漢字烈伝'), document.fonts.load('30px Anton', 'KANJI FURY')])
       .then(() => { drawLogo(); if (lastResult && !$('screen-result').classList.contains('hidden')) showResult(lastResult); })
       .catch(() => {});
   }
@@ -6620,14 +6618,14 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         + `<p class="tr-sub">${L('今日からキミも漢字マスターだ！', 'From today, you are a Kanji Master!')}</p>`
         + `<div class="tr-cup">${TROPHY_SVG}${sparks}</div>`
         + '<div class="tr-grid"></div>'
-        + `<p class="tr-date">${L('漢字ファイター', 'Kanji Fighter')}　${showDate(date)}</p>`
+        + `<p class="tr-date">${L('漢字烈伝', 'Kanji Fury')}　${showDate(date)}</p>`
         + '</div><div class="tr-btns"></div>';
       const grid = root.querySelector('.tr-grid'), cells = [];
       for (const ch of ['龘', ...Weapon.SPECIAL_LIST]) { const c = glyph(ch, 56, ch === '神' || ch === '龘' ? 'gold' : 'red'); grid.appendChild(c); cells.push(c); }
       const btns = root.querySelector('.tr-btns');
       const share = document.createElement('a'); share.className = 'btn btn-x'; share.target = '_blank'; share.rel = 'noopener';
-      share.href = 'https://x.com/intent/post?text=' + encodeURIComponent(L('漢字ファイターで漢字図鑑101字をコンプリート！今日から漢字マスターだ', 'I completed all 101 kanji in the Kanji Fighter Kanjidex! I am now a Kanji Master')
-        + '\n' + shareLinks() + '\n' + L('#漢字ファイター', '#KanjiFighter'));
+      share.href = 'https://x.com/intent/post?text=' + encodeURIComponent(L('漢字烈伝で漢字図鑑101字をコンプリート！今日から漢字マスターだ', 'I completed all 101 kanji in the Kanji Fury Kanjidex! I am now a Kanji Master')
+        + '\n' + shareLinks() + '\n' + L('#漢字烈伝', '#KanjiFury'));
       share.textContent = L('𝕏 で自慢する', 'Brag on 𝕏');
       const close = document.createElement('button'); close.className = 'btn btn-sub'; close.textContent = L('閉じる', 'Close');
       btns.append(share, close);
@@ -6732,7 +6730,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
         // ---- 神・龘：封印解放 ----
         head.textContent = L('封印解放', 'SEAL BROKEN');
         sub.textContent = item.ch === '神'
-          ? L(`勝ち抜き${item.wins || 10}連勝。漢字ファイターの神にだけ許された字`, '{0} wins in a row. The kanji only a Kanji Fighter God may wield', [item.wins || 10])
+          ? L(`勝ち抜き${item.wins || 10}連勝。漢字闘士の神にだけ許された字`, '{0} wins in a row. The kanji only a Kanji Gladiator God may wield', [item.wins || 10])
           : L('特別な漢字100字をすべて見つけた者だけが使える、伝説の漢字', 'The legendary kanji, for those who found all 100 special kanji');
         root.classList.add('dark');
         sfx('cutin');
@@ -6797,9 +6795,9 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       if (item.ch === '神') {
         const a = document.createElement('a'); a.className = 'btn btn-x'; a.target = '_blank'; a.rel = 'noopener';
         const text = item.ch === '神'
-          ? L(`漢字ファイターで勝ち抜き${item.wins || 10}連勝！『神』の封印を解いて「漢字ファイターの神」になった`, '{0} wins in a row in Kanji Fighter! I broke the seal on 神 and became a Kanji Fighter God', [item.wins || 10])
-          : L('漢字ファイターで特別な漢字100字をすべて見つけて、隠し字『龘』の封印を解いた！', 'I found all 100 special kanji in Kanji Fighter and broke the seal on the secret kanji 龘!');
-        a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + '\n' + shareLinks() + '\n' + L('#漢字ファイター', '#KanjiFighter'));
+          ? L(`漢字烈伝で勝ち抜き${item.wins || 10}連勝！『神』の封印を解いて「漢字闘士の神」になった`, '{0} wins in a row in Kanji Fury! I broke the seal on 神 and became a Kanji Gladiator God', [item.wins || 10])
+          : L('漢字烈伝で特別な漢字100字をすべて見つけて、隠し字『龘』の封印を解いた！', 'I found all 100 special kanji in Kanji Fury and broke the seal on the secret kanji 龘!');
+        a.href = 'https://x.com/intent/post?text=' + encodeURIComponent(text + '\n' + shareLinks() + '\n' + L('#漢字烈伝', '#KanjiFury'));
         a.textContent = L('𝕏 で自慢する', 'Brag on 𝕏');
         btns.appendChild(a);
       }
@@ -6912,7 +6910,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   //  1) claude.ai のアーティファクトでは「downloads」機能で保存の確認を出す（スマホでも保存できる）
   //  2) index.html を直接開いたときは、ふつうにダウンロード
   //  3) どちらもできないときは、画像を大きく表示して長押しで保存してもらう
-  const SAVE_NAME = L('漢字ファイター_結果.png', 'kanji-fighter-result.png');
+  const SAVE_NAME = L('漢字烈伝_結果.png', 'kanji-fury-result.png');
   const downloadsReady = (window.claude && typeof window.claude.use === 'function')
     ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
   const cardBlob = () => new Promise((res) => (lastCardCanvas ? lastCardCanvas.toBlob(res, 'image/png') : res(null)));
@@ -7033,7 +7031,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     // 見本（開発用）：?debug#reveal-demo のときだけ、神と龘の封印解放の演出を流す（図鑑の記録や封印は変えない）
     if (DEBUG && location.hash === '#reveal-demo') setTimeout(() => DexReveal.play([{ ch: '神', count: found.size, divine: true, wins: 10 }, { ch: '龘', divine: true }]), 600);
   });
-  Texture.preload(L('漢字ファイター連勝0123456789!!勝利敗北…引き分けの1P2P', 'KANJIFGHTERVSWINLOSDAYCT#!…0123456789'));
+  Texture.preload(L('漢字烈伝闘士連勝0123456789!!勝利敗北…引き分けの1P2P', 'KANJIFURYVSWINLOSDAYCT#!…0123456789'));
   // フォントがあとから届いたら、結果の見出しを描き直す（字ごとにフォントが混ざらないように）
   Texture.onFontChange(() => { if (lastResult && !$('screen-result').classList.contains('hidden')) drawResultTitle(lastResult); });
 })();
