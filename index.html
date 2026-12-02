@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Noto+Sans+JP:wght@900&family=Yuji+Boku&family=Anton&display=swap">
-<link rel="stylesheet" href="style.css?v=202612022322">
+<link rel="stylesheet" href="style.css?v=202612022334">
 </head>
 <body>
 <div id="wrap">
@@ -196,6 +196,8 @@
     <div class="save-box">
       <img id="save-img" class="save-img" alt="結果の画像">
       <p class="save-hint" data-en="Long-press the image (right-click on PC) to save it<br>Attach this image when you post on X">画像を長押し（PCは右クリック）して保存してね<br>Xに投稿するときは、この画像を添付してね</p>
+      <!-- スマホで共有メニューが使えないとき：保存してからXを開いてもらう -->
+      <a id="btn-save-x" class="btn btn-x hidden" href="https://x.com/intent/post" target="_blank" rel="noopener" data-en="Open 𝕏 to post">𝕏 を開いて投稿する</a>
       <button id="btn-save-close" class="btn btn-sub" data-en="Close">閉じる</button>
     </div>
   </div>
@@ -212,15 +214,15 @@
   <button id="btn-sound" class="sound-btn" aria-label="音を消す">🔊</button>
 </div>
 
-<script src="i18n-tr.js?v=202612022322"></script>
-<script src="i18n.js?v=202612022322"></script>
-<script src="sound.js?v=202612022322"></script>
-<script src="kanji-data.js?v=202612022322"></script>
-<script src="kanji-meanings.js?v=202612022322"></script>
-<script src="kanji-shapes.js?v=202612022322"></script>
-<script src="weapon.js?v=202612022322"></script>
-<script src="texture.js?v=202612022322"></script>
-<script src="game.js?v=202612022322"></script>
-<script type="module" src="char3d.js?v=202612022322"></script>
+<script src="i18n-tr.js?v=202612022334"></script>
+<script src="i18n.js?v=202612022334"></script>
+<script src="sound.js?v=202612022334"></script>
+<script src="kanji-data.js?v=202612022334"></script>
+<script src="kanji-meanings.js?v=202612022334"></script>
+<script src="kanji-shapes.js?v=202612022334"></script>
+<script src="weapon.js?v=202612022334"></script>
+<script src="texture.js?v=202612022334"></script>
+<script src="game.js?v=202612022334"></script>
+<script type="module" src="char3d.js?v=202612022334"></script>
 </body>
 </html>

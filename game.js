@@ -2957,8 +2957,14 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     const img = $('result-card');
     try { lastCardCanvas = drawCard(r); img.src = lastCardCanvas.toDataURL('image/png'); } catch (e) { img.removeAttribute('src'); }
     // シェアに付ける画像を先に作っておく（ボタンを押した瞬間に渡さないと、ブラウザに止められるので）
+    // （toBlob は1秒ほどかかるので、表示に使った画像のデータからその場で作る）
     shareBlob = null; shareFile = null; $('share-note').classList.add('hidden');
-    if (lastCardCanvas) lastCardCanvas.toBlob((b) => { shareBlob = b; try { shareFile = b && new File([b], L('漢字ファイター_結果.png', 'kanji-fighter-result.png'), { type: 'image/png' }); } catch (e) {} }, 'image/png');
+    try {
+      const bin = atob(img.src.split(',')[1]), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      shareBlob = new Blob([u], { type: 'image/png' });
+      shareFile = new File([shareBlob], L('漢字ファイター_結果.png', 'kanji-fighter-result.png'), { type: 'image/png' });
+    } catch (e) {}
     img.alt = `${r.headline} ` + L(`称号：${r.title}`, 'Title: {0}', [r.title]) + (r.verdict ? ` ${r.verdict.head}${L('：', ': ')}${r.verdict.body}` : '');
     $('result-rank').classList.toggle('hidden', r.kind !== 'survival');
     $('result-rank-name').textContent = r.title;
@@ -6910,8 +6916,11 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   const downloadsReady = (window.claude && typeof window.claude.use === 'function')
     ? window.claude.use('downloads').catch(() => null) : Promise.resolve(null);
   const cardBlob = () => new Promise((res) => (lastCardCanvas ? lastCardCanvas.toBlob(res, 'image/png') : res(null)));
-  function showSaveOverlay() {
+  // withX：スマホで共有メニューが使えなかったとき。保存してから開けるように「𝕏 を開いて投稿する」も出す
+  function showSaveOverlay(withX) {
     $('save-img').src = $('result-card').src;
+    $('btn-save-x').classList.toggle('hidden', !withX);
+    if (withX) $('btn-save-x').href = $('btn-share').href;
     $('save-overlay').classList.remove('hidden');
   }
   $('btn-save').addEventListener('click', async () => {
@@ -6937,6 +6946,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     showSaveOverlay();
   });
   $('btn-save-close').addEventListener('click', () => { sfx('click'); $('save-overlay').classList.add('hidden'); });
+  $('btn-save-x').addEventListener('click', () => sfx('click'));
 
   // 𝕏 でシェア（Web版。アプリ版は app.js が先に受け取って、共有メニューに画像つきで渡す）
   //  ・スマホ：共有メニューを開いて、結果画像と文を一緒に渡す（Xアプリを選べば画像つきで投稿できる）
@@ -6950,9 +6960,14 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     let text = '';
     try { text = new URL($('btn-share').href).searchParams.get('text') || ''; } catch (err) {}
     const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-    if (touch && shareFile && navigator.share && navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+    if (touch) {
+      // スマホ：共有メニューで画像と文を渡す（iPhone の Chrome などは canShare が無いので、無ければそのまま試す）
+      // 共有メニューが使えないときは、すぐXを開かずに、画像を大きく出して保存してもらう
       e.preventDefault();
-      navigator.share({ files: [shareFile], text }).catch(() => {});
+      const fallback = () => showSaveOverlay(true);
+      if (navigator.share && shareFile && (!navigator.canShare || navigator.canShare({ files: [shareFile] }))) {
+        navigator.share({ files: [shareFile], text }).catch((err) => { if (!err || err.name !== 'AbortError') fallback(); });   // やめたとき（AbortError）は何もしない
+      } else fallback();
       return;
     }
     const saveMsg = L('画像は「画像を保存」で保存して、Xの投稿に添付してね', 'Save the image with "Save image" and attach it to your post');
