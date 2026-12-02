@@ -6387,12 +6387,12 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   if (SEARCH) { input.maxLength = 24; $('input-hint').classList.remove('hidden'); }
   function refreshPreview() {
     if (showWordResults()) {
-      $('btn-fight').disabled = true; $('preview').classList.add('hidden'); current = null;
+      $('btn-fight').disabled = $('btn-survival').disabled = true; $('preview').classList.add('hidden'); current = null;
       return;
     }
     const v = Weapon.validate(input.value);
     $('input-error').textContent = v.ok ? '' : v.error; $('input-error').style.color = '';
-    $('btn-fight').disabled = !v.ok;
+    $('btn-fight').disabled = $('btn-survival').disabled = !v.ok;
     $('preview').classList.toggle('hidden', !v.ok);
     current = v.ok ? v.ch : null;
     if (!v.ok) return;
@@ -6410,13 +6410,10 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     const versus = mode.kind === 'versus';
     $('input-title').textContent = !versus ? L('武器にする漢字を１文字', 'Pick one kanji as your weapon')
       : mode.step === 1 ? L('1Pの字を１文字（2Pは見ないで）', '1P: pick a kanji (2P, no peeking)') : L('2Pの字を１文字（1Pは見ないで）', '2P: pick a kanji (1P, no peeking)');
-    $('btn-fight').textContent = versus && mode.step === 1 ? L('決定して2Pに渡す', 'Lock in & pass to 2P') : L('この字で戦う', 'FIGHT with this kanji');
-    // 1回勝負／勝ち抜きの切り替え（CPU戦のときだけ）
-    const solo = mode.kind === 'cpu' || mode.kind === 'survival';
-    $('mode-switch').classList.toggle('hidden', !solo);
-    for (const b of document.querySelectorAll('#mode-switch .seg')) b.setAttribute('aria-pressed', String(b.dataset.kind === mode.kind));
-    $('best-record').classList.toggle('hidden', mode.kind !== 'survival');
-    $('best-record').textContent = best.wins > 0 ? L(`最高記録：『${best.ch}』で${best.wins}連勝`, 'Best: {0} wins with {1}', [best.wins, best.ch]) : L('負けるまで戦い続ける。何連勝できるか', 'Fight until you lose. How many wins can you get?');
+    $('btn-fight').textContent = !versus ? L('1回勝負', 'Single match') : mode.step === 1 ? L('決定して2Pに渡す', 'Lock in & pass to 2P') : L('この字で戦う', 'FIGHT with this kanji');
+    // 勝ち抜きのボタン（ひとりで遊ぶときだけ）。最高記録があれば一緒に出す
+    $('btn-survival').classList.toggle('hidden', versus);
+    $('survival-sub').textContent = best.wins > 0 ? L(`負けるまで連戦　最高 ${best.wins}連勝`, 'Fight until you lose · Best: {0} wins', [best.wins]) : L('負けるまで連戦', 'Fight until you lose');
   }
   // 2人対戦は、前の人の字が見えないように毎回空にする
   function openInput(clear) {
@@ -6833,19 +6830,17 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   }
   input.addEventListener('input', refreshPreview);
   input.addEventListener('compositionend', refreshPreview);
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) go(); });
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { if (mode.kind !== 'versus') mode.kind = 'cpu'; go(); } });   // Enter は「1回勝負」と同じ
   $('btn-start').addEventListener('click', () => { sfx('click'); openInput(); });
   $('btn-versus').addEventListener('click', () => { sfx('click'); if (!IN_APP) { openPromo('versus'); return; } mode.kind = 'versus'; mode.step = 1; openInput(true); });
   $('btn-pass').addEventListener('click', () => { sfx('click'); openInput(true); });
-  $('btn-fight').addEventListener('click', () => { sfx('click'); go(); });
+  $('btn-fight').addEventListener('click', () => { sfx('click'); if (mode.kind !== 'versus') mode.kind = 'cpu'; go(); });
+  $('btn-survival').addEventListener('click', () => { sfx('click'); mode.kind = 'survival'; go(); });
   $('btn-again').addEventListener('click', () => {
     sfx('click');
     if (mode.kind === 'versus') launch(mode.p1, mode.p2);
     else if (mode.kind === 'survival') startRun(lastPlayerCh);
     else launch(lastPlayerCh);
-  });
-  for (const b of document.querySelectorAll('#mode-switch .seg')) b.addEventListener('click', () => {
-    sfx('click'); mode.kind = b.dataset.kind; setInputHeading();
   });
   $('btn-next').addEventListener('click', () => { sfx('click'); if (run) launch(lastPlayerCh, survivalRival(run.wins)); });
   $('btn-quit').addEventListener('click', () => { sfx('click'); if (run && runMatch) endWith(runMatch, null, true); });
