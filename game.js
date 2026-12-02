@@ -2832,7 +2832,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   const CARD_W = 1200, CARD_H = 675;   // Xのタイムラインで切れない 16:9
   const SANS = '"Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
   let lastResult = null;
-  let lastCardCanvas = null;
+  let lastCardCanvas = null, shareBlob = null, shareFile = null;
   // 字の称号：特別な字は効果名、ふつうの字は画数の階級
   const CLASS_EN = ['{0}-Stroke Peashooter Class', '{0}-Stroke Lightweight Class', '{0}-Stroke Middleweight Class', '{0}-Stroke Heavyweight Class', '{0}-Stroke Super Heavyweight Class', '{0}-Stroke Skyscraper Class'];
   function titleOf(w) {
@@ -2956,6 +2956,9 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   function showResult(r) {
     const img = $('result-card');
     try { lastCardCanvas = drawCard(r); img.src = lastCardCanvas.toDataURL('image/png'); } catch (e) { img.removeAttribute('src'); }
+    // シェアに付ける画像を先に作っておく（ボタンを押した瞬間に渡さないと、ブラウザに止められるので）
+    shareBlob = null; shareFile = null; $('share-note').classList.add('hidden');
+    if (lastCardCanvas) lastCardCanvas.toBlob((b) => { shareBlob = b; try { shareFile = b && new File([b], L('漢字ファイター_結果.png', 'kanji-fighter-result.png'), { type: 'image/png' }); } catch (e) {} }, 'image/png');
     img.alt = `${r.headline} ` + L(`称号：${r.title}`, 'Title: {0}', [r.title]) + (r.verdict ? ` ${r.verdict.head}${L('：', ': ')}${r.verdict.body}` : '');
     $('result-rank').classList.toggle('hidden', r.kind !== 'survival');
     $('result-rank-name').textContent = r.title;
@@ -6934,6 +6937,32 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     showSaveOverlay();
   });
   $('btn-save-close').addEventListener('click', () => { sfx('click'); $('save-overlay').classList.add('hidden'); });
+
+  // 𝕏 でシェア（Web版。アプリ版は app.js が先に受け取って、共有メニューに画像つきで渡す）
+  //  ・スマホ：共有メニューを開いて、結果画像と文を一緒に渡す（Xアプリを選べば画像つきで投稿できる）
+  //  ・パソコン：結果画像をコピーしてから、いつもどおりXの投稿画面を開く（投稿欄に貼り付けてもらう）
+  function shareNote(msg) {
+    const t = $('share-note'); t.textContent = msg; t.classList.remove('hidden');
+    clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hidden'), 9000);
+  }
+  $('btn-share').addEventListener('click', (e) => {
+    sfx('click');
+    let text = '';
+    try { text = new URL($('btn-share').href).searchParams.get('text') || ''; } catch (err) {}
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && shareFile && navigator.share && navigator.canShare && navigator.canShare({ files: [shareFile] })) {
+      e.preventDefault();
+      navigator.share({ files: [shareFile], text }).catch(() => {});
+      return;
+    }
+    const saveMsg = L('画像は「画像を保存」で保存して、Xの投稿に添付してね', 'Save the image with "Save image" and attach it to your post');
+    if (shareBlob && navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': shareBlob })])
+        .then(() => shareNote(L('結果画像をコピーしました。Xの投稿欄に貼り付けてね（Ctrl+V／⌘V）', 'Result image copied! Paste it into your X post (Ctrl+V / ⌘V)')))
+        .catch(() => shareNote(saveMsg));
+    } else shareNote(saveMsg);
+    // リンクはそのまま開く（Xの投稿画面）
+  });
   $('save-overlay').addEventListener('click', (e) => { if (e.target.id === 'save-overlay') $('save-overlay').classList.add('hidden'); });
 
   // おすすめ・ランダム（字を入れるだけ。戦うボタンは自分で押す）
