@@ -2805,10 +2805,10 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   const STAGE_MSG = Object.fromEntries(Object.keys(STAGE_MSG_JA).map((k) => [k, L(STAGE_MSG_JA[k], STAGE_MSG_EN[k])]));
   function showNext(news) {
     const k = run.wins;
-    const c = $('next-title'), g = c.getContext('2d'), img = Texture.render(L(`${k}連勝!!`, '{0} WINS!!', [k]), 120, 'red');
+    const c = $('next-title'), g = c.getContext('2d'), img = Texture.render(L(`${k}連勝!!`, k === 1 ? '1 WIN!!' : '{0} WINS!!', [k]), 120, 'red');   // 1勝のときは単数形（英・西・葡）
     c.width = Math.ceil(img.w * 2); c.height = Math.ceil(img.h * 2);
     g.setTransform(2, 0, 0, 2, 0, 0); g.drawImage(img.canvas, 0, 0, img.w, img.h);
-    c.setAttribute('aria-label', L(`${k}連勝`, '{0} wins', [k]));
+    c.setAttribute('aria-label', L(`${k}連勝`, k === 1 ? '1 win' : '{0} wins', [k]));
     $('next-info').textContent = L('HPは満タンに戻った。', 'HP fully restored. ') + (isBoss(k)
       ? L(`次は${k + 1}人目、特別な字が待ちかまえている！`, 'Opponent #{0} is a special kanji boss!', [k + 1]) : L('次の相手は、もっと画数が多い', 'The next opponent has even more strokes'));
     const stage = STAGE_MSG[k] || (k > 30 && k % 10 === 0 ? L(`${k}連勝！ まだ勝ち続ける…`, '{0} wins! Still going…', [k]) : '');
@@ -2853,7 +2853,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     // display：見た目の勝ち負け（0 祝う / 1 しょんぼり / -1 引き分け）
     let display = m.kind === 'versus' && w >= 0 ? 0 : w;
     let titleText = m.kind === 'versus'
-      ? (w < 0 ? L('引き分け', 'DRAW') : L(`${w === 0 ? '1P' : '2P'}の勝ち!!`, '{0} WINS!!', [w === 0 ? '1P' : '2P']))
+      ? (w < 0 ? L('引き分け', 'DRAW') : L(`${w === 0 ? '1P' : '2P'}の勝ち!!`, w === 0 ? '1P WINS!!' : '2P WINS!!'))   // 「{0} WINS!!」は連勝用の訳（〜연승）になるので、対戦の勝ちは別の文にする
       : w === 0 ? L('勝利!!', 'VICTORY!!') : w === 1 ? L('敗北…', 'DEFEAT…') : L('引き分け', 'DRAW');
     if (m.kind === 'survival') {
       const k = m.runWins || 0;
@@ -2861,7 +2861,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
       headline = L(`『${P.ch}』で${k}連勝${k > 0 ? '！' : '…'}`, k === 1 ? '1 win with {0}!' : k > 0 ? '{1} wins with {0}!' : '0 wins with {0}…', [P.ch, k]);
       v = null;
       display = k > 0 ? 0 : 1;
-      stamp = L(`${k}連勝`, '{0} WINS', [k]); titleText = k > 0 ? L(`${k}連勝!!`, '{0} WINS!!', [k]) : L('0連勝…', '0 WINS…');
+      stamp = L(`${k}連勝`, k === 1 ? '1 WIN' : '{0} WINS', [k]); titleText = k > 0 ? L(`${k}連勝!!`, k === 1 ? '1 WIN!!' : '{0} WINS!!', [k]) : L('0連勝…', '0 WINS…');
     } else if (m.kind === 'versus') {
       headline = L(`1P『${P.ch}』 vs 2P『${C.ch}』　` + (w < 0 ? '引き分け' : `${w === 0 ? '1P' : '2P'}の勝ち！`), w < 0 ? '1P {0} vs 2P {1}  Draw' : w === 0 ? '1P {0} vs 2P {1}  1P wins!' : '1P {0} vs 2P {1}  2P wins!', [P.ch, C.ch]);
     } else {
@@ -6429,7 +6429,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
     $('btn-fight').textContent = !versus ? L('1回勝負', 'Single match') : mode.step === 1 ? L('決定して2Pに渡す', 'Lock in & pass to 2P') : L('この字で戦う', 'FIGHT with this kanji');
     // 勝ち抜きのボタン（ひとりで遊ぶときだけ）。最高記録があれば一緒に出す
     $('btn-survival').classList.toggle('hidden', versus);
-    $('survival-sub').textContent = best.wins > 0 ? L(`負けるまで連戦　最高 ${best.wins}連勝`, 'Fight until you lose · Best: {0} wins', [best.wins]) : L('負けるまで連戦', 'Fight until you lose');
+    $('survival-sub').textContent = best.wins > 0 ? L(`負けるまで連戦　最高 ${best.wins}連勝`, best.wins === 1 ? 'Fight until you lose · Best: 1 win' : 'Fight until you lose · Best: {0} wins', [best.wins]) : L('負けるまで連戦', 'Fight until you lose');
   }
   // 2人対戦は、前の人の字が見えないように毎回空にする
   function openInput(clear) {
