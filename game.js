@@ -2944,7 +2944,7 @@ const effectName = (e) => (I18N.lang === 'ja' ? EFFECT_NAME[e] : EFFECT_NAME_EN[
   // 𝕏 に投稿する文の最後に付ける、ゲームのURL（GitHub Pages で公開しているもの）
   const GAME_URL = 'https://yurugamelab.github.io/kanji-fighter/?v=2';   // ?v=2：改名前に X が覚えた古いカードを出さないための目印
   // App Store のページのURL。アプリが公開されたらここに入れる（空のあいだは「近日公開」。シェアの文にはブラウザ版のURLだけ）
-  const APP_URL = '';
+  const APP_URL = 'https://apps.apple.com/app/id6842961598';   // 国を入れない形（見た人の国のストアに飛ぶ）
   // シェアの文の最後に付けるURL。アプリのURLがあれば、ブラウザ版とアプリ版の両方を並べる
   const shareLinks = () => (APP_URL
     ? L('ブラウザ版：', 'Browser: ') + GAME_URL + '\n' + L('アプリ版：', 'App: ') + APP_URL
